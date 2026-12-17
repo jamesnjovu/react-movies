@@ -6,6 +6,7 @@ import Footer from './layout/components/Footer';
 import ScrollToTop from './layout/components/ScrollToTop';
 import SeasonalEffect from './layout/components/SeasonalEffect';
 import Toaster from './layout/components/Toaster';
+import PwaInstallPrompt from './layout/components/PwaInstallPrompt';
 import Home from './layout/main/Home';
 import { isHeroPage } from './utils/routes';
 
@@ -51,6 +52,7 @@ function App() {
       </Container>
       <Footer />
       <Toaster />
+      <PwaInstallPrompt />
       <SeasonalEffect />
     </Box>
   );
