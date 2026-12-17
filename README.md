@@ -9,7 +9,8 @@ A movie discovery app built with React, MUI and MobX on top of the [TMDB API](ht
 - **Home** – rotating hero with trending movies and trailers, genre shortcuts, and rows for Trending, Popular, Now Playing, Top Rated and Upcoming
 - **Search** – live, debounced search from the header with infinite scrolling results
 - **Discover** – filter by genre, release year and minimum rating, and sort by popularity, rating, newest, box office or title. Filters live in the URL, so you can share them.
-- **Movie details** – backdrop hero, certification, runtime, genres, user score, tagline, director and writers, an in-app YouTube trailer, top cast, recommendations, where to watch (streaming, rent or buy for your region), budget, revenue and more
+- **Movie details** – backdrop hero, certification, runtime, genres, user score, tagline, director and writers, an in-app YouTube trailer, a muted trailer preview playing behind the hero on larger screens, top cast, recommendations, where to watch (streaming, free, with ads, rent or buy for your region) with a "Watch now" shortcut, budget, revenue and more
+- **Watch free** – public domain and Creative Commons films are played right on the movie page from the [Internet Archive](https://archive.org/details/feature_films). A copy is only shown when it carries an open license and its title and year match the movie, so unlicensed uploads are skipped.
 - **People** – biography, age, place of birth and full filmography for cast and crew
 - **My Library** – favorites, watchlist and recently viewed movies, saved in your browser and synced across tabs. Liked movies from the old version move into favorites automatically.
 - Dark, responsive UI with skeleton loaders, error and empty states, toasts, a share button and keyboard-accessible controls

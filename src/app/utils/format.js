@@ -36,6 +36,9 @@ export const region = () => {
     return (parts[1] || 'US').toUpperCase();
 };
 
+// TMDB watch providers for the user's region, falling back to the US.
+export const localProviders = (providers) => providers?.results?.[region()] || providers?.results?.US || null;
+
 export const languageName = (code) => {
     try {
         return new Intl.DisplayNames(['en'], { type: 'language' }).of(code);
