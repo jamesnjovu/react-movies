@@ -389,8 +389,9 @@ function SeasonCanvas({ season }) {
                 height: '100%',
                 display: 'block',
                 pointerEvents: 'none',
-                // Over the page, under the app bar and every MUI overlay (drawer, menus, dialogs, toasts).
-                zIndex: (t) => t.zIndex.appBar - 1,
+                // In the background: behind images, text and every overlay, so it only shows over
+                // the page background (the body's background is painted below negative z-indexes).
+                zIndex: -1,
                 opacity: visible ? 1 : 0,
                 transition: 'opacity 1s ease-in-out',
             }}
