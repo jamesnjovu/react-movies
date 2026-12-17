@@ -7,7 +7,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
-import agents, { streamMovieUrl } from "../../api/movie_agent";
+import agents, { imageUrl, streamMovieUrl } from "../../api/movie_agent";
 import { findFullMovie } from "../../api/archive";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useStore } from "../../store/store";
@@ -68,7 +68,10 @@ function MovieDetails() {
 
     const trailer = pickTrailer(movie.videos?.results);
     const offer = bestOffer(localProviders(movie['watch/providers']));
-    const streamUrl = streamMovieUrl(movie.id);
+    const streamUrl = streamMovieUrl(movie.id, {
+        title: movie.title,
+        poster: imageUrl(movie.backdrop_path, 'w1280'),
+    });
     const hasPrimary = Boolean(streamUrl || archiveId || offer);
     const rating = certification(movie);
     const recommendations = movie.recommendations?.results?.length

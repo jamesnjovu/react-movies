@@ -13,15 +13,42 @@ const API_KEY = process.env.REACT_APP_API_KEY;
 export const isConfigured = Boolean(PROXY_URL || API_KEY);
 export const hasStreamProxy = Boolean(PROXY_URL);
 
-const STREAM_QUERY = '?autoplay=1&muted=0';
+const buildStreamQuery = (defaults, options = {}) => {
+    const params = new URLSearchParams();
+    Object.entries({ ...defaults, ...options }).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+            params.set(key, String(value));
+        }
+    });
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+};
 
-export const streamMovieUrl = (id) => (
-    PROXY_URL && id ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}${STREAM_QUERY}` : null
+const BASE_STREAM_PARAMS = {
+    autoplay: 1,
+    muted: 0,
+    controls: 0,
+    color: 'e50914',
+    progress: 1,
+    defaultSub: 'en',
+};
+
+const EPISODE_STREAM_PARAMS = {
+    ...BASE_STREAM_PARAMS,
+    skipIntro: 1,
+    episodeSelector: 1,
+    nextEpisode: 1,
+};
+
+export const streamMovieUrl = (id, options) => (
+    PROXY_URL && id
+        ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}${buildStreamQuery(BASE_STREAM_PARAMS, options)}`
+        : null
 );
 
-export const streamEpisodeUrl = (id, season, episode) => (
+export const streamEpisodeUrl = (id, season, episode, options) => (
     PROXY_URL && id != null && season != null && episode != null
-        ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}/${encodeURIComponent(season)}/${encodeURIComponent(episode)}${STREAM_QUERY}`
+        ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}/${encodeURIComponent(season)}/${encodeURIComponent(episode)}${buildStreamQuery(EPISODE_STREAM_PARAMS, options)}`
         : null
 );
 

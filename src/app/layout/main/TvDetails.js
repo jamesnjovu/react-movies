@@ -14,7 +14,7 @@ import agents, { hasStreamProxy, imageUrl, streamEpisodeUrl } from "../../api/mo
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useStore } from "../../store/store";
 import { languageName, longDate, pickTrailer, region, runtime, year } from "../../utils/format";
-import { defaultSeason, orderSeasons, tvYearRange } from "../../utils/media";
+import { orderSeasons, tvYearRange } from "../../utils/media";
 import { PosterPlaceholder } from "../components/MovieCard";
 import MovieRow from "../components/MovieRow";
 import RatingBadge from "../components/RatingBadge";
@@ -145,9 +145,13 @@ function Episode({ episode, onPlay }) {
 }
 
 // Season tabs with that season's episodes, fetched when the season is selected.
-function SeasonEpisodes({ show, onPlayEpisode }) {
+function SeasonEpisodes({ show, initialSeason, onPlayEpisode }) {
     const seasons = useMemo(() => orderSeasons(show.seasons), [show]);
-    const [selected, setSelected] = useState(() => defaultSeason(show));
+    const [selected, setSelected] = useState(() => (
+        seasons.some(s => s.season_number === initialSeason)
+            ? initialSeason
+            : (seasons[0]?.season_number ?? 1)
+    ));
     const { data, loading, error, retry } = useAsync(() => agents.Tv.season(show.id, selected), [show.id, selected]);
     const episodes = data?.episodes || [];
 
@@ -255,7 +259,10 @@ function TvDetails() {
         });
     };
     const episodeStreamUrl = activeEpisode
-        ? streamEpisodeUrl(show.id, activeEpisode.season, activeEpisode.episode)
+        ? streamEpisodeUrl(show.id, activeEpisode.season, activeEpisode.episode, {
+            title: show.title,
+            poster: imageUrl(show.backdrop_path, 'w1280'),
+        })
         : null;
     const episodeSubtitle = activeEpisode
         ? `S${activeEpisode.season} · E${activeEpisode.episode}${activeEpisode.name ? ` · ${activeEpisode.name}` : ''}`
@@ -402,6 +409,7 @@ function TvDetails() {
                         <SeasonEpisodes
                             key={show.id}
                             show={show}
+                            initialSeason={resumeTarget.season}
                             onPlayEpisode={hasStreamProxy ? openEpisode : undefined}
                         />
                     )}

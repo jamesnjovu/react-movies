@@ -22,6 +22,27 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 
 const STREAM_MOVIE_RE = /^\/stream\/movie\/(\d+)$/;
 const STREAM_EPISODE_RE = /^\/stream\/movie\/(\d+)\/(\d+)\/(\d+)$/;
+const STREAM_ALLOWED_PARAMS = new Set([
+    'autoplay',
+    'muted',
+    't',
+    'start',
+    'speed',
+    'controls',
+    'server',
+    'provider',
+    'title',
+    'poster',
+    'backdrop',
+    'color',
+    'progress',
+    'resume',
+    'skipIntro',
+    'autoskip',
+    'episodeSelector',
+    'nextEpisode',
+    'defaultSub',
+]);
 
 const ALLOWED_PATHS = [
     /^\/trending\/(movie|tv|all|person)\/(day|week)$/,
@@ -94,8 +115,24 @@ export default {
                     ? `${streamBase}/movie/${movieMatch[1]}`
                     : `${streamBase}/tv/${episodeMatch[1]}/${episodeMatch[2]}/${episodeMatch[3]}`,
             );
-            target.searchParams.set('autoplay', url.searchParams.get('autoplay') ?? '1');
-            target.searchParams.set('muted', url.searchParams.get('muted') ?? '0');
+            url.searchParams.forEach((value, key) => {
+                if (STREAM_ALLOWED_PARAMS.has(key) && value !== '') {
+                    target.searchParams.set(key, value);
+                }
+            });
+            if (!target.searchParams.has('autoplay')) target.searchParams.set('autoplay', '1');
+            if (!target.searchParams.has('muted')) target.searchParams.set('muted', '0');
+            if (!target.searchParams.has('controls')) target.searchParams.set('controls', '0');
+            if (!target.searchParams.has('color')) target.searchParams.set('color', 'e50914');
+            if (!target.searchParams.has('progress') && !target.searchParams.has('resume')) {
+                target.searchParams.set('progress', '1');
+            }
+            if (!target.searchParams.has('defaultSub')) target.searchParams.set('defaultSub', 'en');
+            if (episodeMatch) {
+                if (!target.searchParams.has('skipIntro')) target.searchParams.set('skipIntro', '1');
+                if (!target.searchParams.has('episodeSelector')) target.searchParams.set('episodeSelector', '1');
+                if (!target.searchParams.has('nextEpisode')) target.searchParams.set('nextEpisode', '1');
+            }
             return new Response(null, {
                 status: 302,
                 headers: {
