@@ -18,6 +18,7 @@ import { PosterPlaceholder } from "../components/MovieCard";
 import MovieRow from "../components/MovieRow";
 import RatingBadge from "../components/RatingBadge";
 import TrailerDialog from "../components/TrailerDialog";
+import BackdropTrailer from "../components/BackdropTrailer";
 import FullMovieDialog from "../components/FullMovieDialog";
 import { FavoriteButton, WatchlistButton } from "../components/LibraryButtons";
 import { ErrorState } from "../components/StateViews";
@@ -199,6 +200,7 @@ function MovieDetails() {
                         sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
                     />
                 )}
+                <BackdropTrailer video={trailer} title={movie.title} paused={trailerOpen || playerOpen} />
                 <Box sx={{
                     position: 'absolute',
                     inset: 0,

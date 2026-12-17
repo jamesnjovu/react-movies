@@ -2,7 +2,7 @@ import { Box, Dialog, IconButton, Link, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { detailsUrl, embedUrl } from "../../api/archive";
 
-// Plays a public-domain film using the Internet Archive's embeddable player.
+// Plays a public domain or openly licensed film using the Internet Archive's embeddable player.
 export default function FullMovieDialog({ archiveId, title, open, onClose }) {
     return (
         <Dialog
@@ -28,7 +28,7 @@ export default function FullMovieDialog({ archiveId, title, open, onClose }) {
                 )}
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
-                Public-domain film streamed from the{' '}
+                Public domain or openly licensed film streamed from the{' '}
                 <Link href={detailsUrl(archiveId)} target="_blank" rel="noopener noreferrer">Internet Archive</Link>.
             </Typography>
         </Dialog>
