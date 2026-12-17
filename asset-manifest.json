@@ -1,6 +1,6 @@
 {
   "files": {
-    "main.js": "/react-movies/static/js/main.78c2a820.js",
+    "main.js": "/react-movies/static/js/main.8afef805.js",
     "static/js/896.7c26180e.chunk.js": "/react-movies/static/js/896.7c26180e.chunk.js",
     "static/js/323.7e544362.chunk.js": "/react-movies/static/js/323.7e544362.chunk.js",
     "static/js/828.d655b110.chunk.js": "/react-movies/static/js/828.d655b110.chunk.js",
@@ -16,7 +16,7 @@
     "static/js/13.397c751e.chunk.js": "/react-movies/static/js/13.397c751e.chunk.js",
     "static/js/901.d3afe59e.chunk.js": "/react-movies/static/js/901.d3afe59e.chunk.js",
     "index.html": "/react-movies/index.html",
-    "main.78c2a820.js.map": "/react-movies/static/js/main.78c2a820.js.map",
+    "main.8afef805.js.map": "/react-movies/static/js/main.8afef805.js.map",
     "896.7c26180e.chunk.js.map": "/react-movies/static/js/896.7c26180e.chunk.js.map",
     "323.7e544362.chunk.js.map": "/react-movies/static/js/323.7e544362.chunk.js.map",
     "828.d655b110.chunk.js.map": "/react-movies/static/js/828.d655b110.chunk.js.map",
@@ -33,6 +33,6 @@
     "901.d3afe59e.chunk.js.map": "/react-movies/static/js/901.d3afe59e.chunk.js.map"
   },
   "entrypoints": [
-    "static/js/main.78c2a820.js"
+    "static/js/main.8afef805.js"
   ]
 }
