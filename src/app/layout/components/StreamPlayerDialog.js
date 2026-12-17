@@ -1,11 +1,13 @@
-import { Box, Button, Chip, CircularProgress, Dialog, IconButton, Stack, Typography } from "@mui/material";
+import { Box, Button, Chip, CircularProgress, Dialog, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import FullscreenIcon from "@mui/icons-material/Fullscreen";
+import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import SkipPreviousRoundedIcon from "@mui/icons-material/SkipPreviousRounded";
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
 import LiveTvRoundedIcon from "@mui/icons-material/LiveTvRounded";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-// Embedded cinema stream player backed by the Cloudflare Worker's /stream/movie endpoints.
+// Full-screen cinema stream player backed by the Cloudflare Worker's /stream/movie endpoints.
 export default function StreamPlayerDialog({
     open,
     onClose,
@@ -18,24 +20,60 @@ export default function StreamPlayerDialog({
     hasNext = false,
 }) {
     const [loading, setLoading] = useState(true);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const shellRef = useRef(null);
 
     useEffect(() => {
         if (open && src) setLoading(true);
     }, [open, src]);
 
+    useEffect(() => {
+        const onChange = () => {
+            setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+        };
+        document.addEventListener('fullscreenchange', onChange);
+        document.addEventListener('webkitfullscreenchange', onChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', onChange);
+            document.removeEventListener('webkitfullscreenchange', onChange);
+        };
+    }, []);
+
+    const exitFullscreen = useCallback(() => {
+        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+    }, []);
+
+    const toggleFullscreen = useCallback(() => {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+            exitFullscreen();
+            return;
+        }
+        const el = shellRef.current;
+        if (!el) return;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }, [exitFullscreen]);
+
+    const handleClose = useCallback(() => {
+        exitFullscreen();
+        onClose();
+    }, [exitFullscreen, onClose]);
+
+    const fullscreenLabel = isFullscreen ? 'Exit full screen' : 'Full screen';
+
     return (
         <Dialog
             open={open}
-            onClose={onClose}
-            maxWidth="lg"
-            fullWidth
+            onClose={handleClose}
+            fullScreen
             PaperProps={{
+                ref: shellRef,
                 sx: {
-                    bgcolor: '#06070a',
-                    borderRadius: 3,
+                    bgcolor: '#000',
+                    display: 'flex',
+                    flexDirection: 'column',
                     overflow: 'hidden',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    boxShadow: '0 28px 80px rgba(0,0,0,0.85)',
                 },
             }}
         >
@@ -44,10 +82,11 @@ export default function StreamPlayerDialog({
                 alignItems="center"
                 spacing={1.5}
                 sx={{
-                    px: 2.5,
-                    py: 1.5,
-                    bgcolor: 'rgba(17, 19, 27, 0.92)',
+                    px: { xs: 2, sm: 3 },
+                    py: 1.25,
+                    bgcolor: 'rgba(10, 12, 18, 0.94)',
                     borderBottom: '1px solid rgba(255,255,255,0.08)',
+                    flexShrink: 0,
                 }}
             >
                 <LiveTvRoundedIcon sx={{ color: 'primary.main', fontSize: 22, flexShrink: 0 }} />
@@ -105,19 +144,34 @@ export default function StreamPlayerDialog({
                     </Stack>
                 )}
 
-                <IconButton
-                    aria-label="Close player"
-                    onClick={onClose}
-                    sx={{
-                        color: 'rgba(255,255,255,0.8)',
-                        '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
-                    }}
-                >
-                    <CloseIcon />
-                </IconButton>
+                <Tooltip title={fullscreenLabel}>
+                    <IconButton
+                        aria-label={fullscreenLabel}
+                        onClick={toggleFullscreen}
+                        sx={{
+                            color: 'rgba(255,255,255,0.85)',
+                            '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
+                        }}
+                    >
+                        {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                    </IconButton>
+                </Tooltip>
+
+                <Tooltip title="Close player">
+                    <IconButton
+                        aria-label="Close player"
+                        onClick={handleClose}
+                        sx={{
+                            color: 'rgba(255,255,255,0.85)',
+                            '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
+                        }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </Tooltip>
             </Stack>
 
-            <Box sx={{ position: 'relative', aspectRatio: '16 / 9', bgcolor: '#000' }}>
+            <Box sx={{ position: 'relative', flexGrow: 1, width: '100%', bgcolor: '#000' }}>
                 {open && src ? (
                     <>
                         {loading && (
@@ -139,6 +193,9 @@ export default function StreamPlayerDialog({
                             component="iframe"
                             title={subtitle ? `${title} - ${subtitle}` : title}
                             src={src}
+                            width="100%"
+                            height="100%"
+                            frameBorder="0"
                             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                             allowFullScreen
                             referrerPolicy="no-referrer"

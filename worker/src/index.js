@@ -89,13 +89,17 @@ export default {
             if (!streamBase) {
                 return json(500, { status_message: 'Proxy is missing STREAM_API_URL' }, cors);
             }
-            const target = movieMatch
-                ? `${streamBase}/movie/${movieMatch[1]}`
-                : `${streamBase}/tv/${episodeMatch[1]}/${episodeMatch[2]}/${episodeMatch[3]}`;
+            const target = new URL(
+                movieMatch
+                    ? `${streamBase}/movie/${movieMatch[1]}`
+                    : `${streamBase}/tv/${episodeMatch[1]}/${episodeMatch[2]}/${episodeMatch[3]}`,
+            );
+            target.searchParams.set('autoplay', url.searchParams.get('autoplay') ?? '1');
+            target.searchParams.set('muted', url.searchParams.get('muted') ?? '0');
             return new Response(null, {
                 status: 302,
                 headers: {
-                    Location: target,
+                    Location: target.toString(),
                     'Cache-Control': 'no-store',
                     ...cors,
                 },
