@@ -4,17 +4,11 @@ import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import agents, { imageUrl } from "../../api/movie_agent";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
+import { rankCredits } from "../../utils/credits";
 import { longDate } from "../../utils/format";
-import { mediaKey, mediaType } from "../../utils/media";
 import BackButton from "../components/BackButton";
 import MovieGrid from "../components/MovieGrid";
 import { ErrorState } from "../components/StateViews";
-
-// Talk (10767) and News (10763) shows: guest spots there would swamp the filmography.
-const HIDDEN_TV_GENRES = [10767, 10763];
-
-const hiddenCredit = (credit) => mediaType(credit) === 'tv'
-    && (credit.genre_ids || []).some(id => HIDDEN_TV_GENRES.includes(id));
 
 const age = (birthday, deathday) => {
     if (!birthday) return null;
@@ -44,11 +38,7 @@ export default function PersonDetails() {
     const credits = useMemo(() => {
         if (!person) return [];
         const { cast, crew } = person.combined_credits;
-        const seen = new Set();
-        return [...cast, ...crew]
-            .filter(credit => !hiddenCredit(credit))
-            .filter(credit => !seen.has(mediaKey(credit)) && seen.add(mediaKey(credit)))
-            .sort((a, b) => b.popularity - a.popularity);
+        return rankCredits(cast, crew);
     }, [person]);
 
     if (loading) {
