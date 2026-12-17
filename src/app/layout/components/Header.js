@@ -7,6 +7,9 @@ import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import HomeIcon from "@mui/icons-material/HomeOutlined";
+import MovieIcon from "@mui/icons-material/MovieOutlined";
+import LiveTvIcon from "@mui/icons-material/LiveTvOutlined";
+import AnimationIcon from "@mui/icons-material/AnimationOutlined";
 import ExploreIcon from "@mui/icons-material/ExploreOutlined";
 import LibraryIcon from "@mui/icons-material/VideoLibraryOutlined";
 import MovieFilterIcon from "@mui/icons-material/MovieFilter";
@@ -18,12 +21,16 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useSeason, useStore } from "../../store/store";
 import { SEASONS, SEASON_META } from "../../utils/season";
+import { isHeroPage } from "../../utils/routes";
 import { useReducedMotion } from "./SeasonalEffect";
 
 export const APP_NAME = 'CineScope';
 
 const NAV = [
     { to: '/', label: 'Home', icon: HomeIcon, end: true },
+    { to: '/movies', label: 'Movies', icon: MovieIcon },
+    { to: '/series', label: 'TV Series', icon: LiveTvIcon },
+    { to: '/anime', label: 'Anime', icon: AnimationIcon },
     { to: '/discover', label: 'Discover', icon: ExploreIcon },
     { to: '/library', label: 'My Library', icon: LibraryIcon, badge: true },
 ];
@@ -85,11 +92,11 @@ function SearchBox({ autoFocus, onDone }) {
             <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
             <InputBase
                 autoFocus={autoFocus}
-                placeholder="Search movies…"
+                placeholder="Search movies and TV…"
                 value={value}
                 onChange={handleChange}
-                inputProps={{ 'aria-label': 'Search movies' }}
-                sx={{ flexGrow: 1, py: 0.75 }}
+                inputProps={{ 'aria-label': 'Search movies and TV' }}
+                sx={{ flexGrow: 1, minWidth: 0, py: 0.75 }}
             />
             {value && (
                 <IconButton size="small" aria-label="Clear search" onClick={() => setValue('')}>
@@ -105,7 +112,7 @@ function Logo() {
         <Box
             component={RouterLink}
             to="/"
-            sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'inherit', textDecoration: 'none', mr: { xs: 0, md: 3 } }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, color: 'inherit', textDecoration: 'none', mr: { xs: 0, md: 2, lg: 3 } }}
         >
             <MovieFilterIcon color="primary" />
             <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-.02em' }}>
@@ -195,7 +202,7 @@ function Header() {
     const [mobileSearch, setMobileSearch] = useState(false);
     const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 24 });
     const libraryCount = store.favorites.length + store.watchlist.length;
-    const transparent = !scrolled && (location.pathname === '/' || location.pathname.startsWith('/movie/'));
+    const transparent = !scrolled && isHeroPage(location.pathname);
 
     return (
         <AppBar
@@ -229,7 +236,9 @@ function Header() {
                                 <MenuIcon />
                             </IconButton>
                             <Logo />
-                            <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5, flexGrow: 1 }}>
+                            {/* Six links fit inline from md up with tighter padding below lg; the
+                                search box only joins them from lg up (see below). */}
+                            <Box component="nav" sx={{ display: { xs: 'none', md: 'flex' }, gap: { md: 0.25, lg: 0.5 }, flexGrow: 1, flexShrink: 0 }}>
                                 {NAV.map(item => (
                                     <Button
                                         key={item.to}
@@ -238,6 +247,9 @@ function Header() {
                                         end={item.end}
                                         color="inherit"
                                         sx={{
+                                            minWidth: 0,
+                                            px: { md: 1.25, lg: 2 },
+                                            whiteSpace: 'nowrap',
                                             color: 'text.secondary',
                                             '&.active': { color: 'text.primary', bgcolor: 'rgba(255,255,255,.08)' },
                                         }}
@@ -252,10 +264,10 @@ function Header() {
                             </Box>
                             <Box sx={{ flexGrow: 1, display: { md: 'none' } }} />
                             <SeasonPicker />
-                            <Box sx={{ display: { xs: 'none', md: 'block' }, width: 340 }}>
+                            <Box sx={{ display: { xs: 'none', lg: 'block' }, flex: '0 1 340px', minWidth: 160 }}>
                                 <SearchBox />
                             </Box>
-                            <IconButton aria-label="Search" onClick={() => setMobileSearch(true)} sx={{ display: { md: 'none' } }}>
+                            <IconButton aria-label="Search" onClick={() => setMobileSearch(true)} sx={{ display: { lg: 'none' } }}>
                                 <SearchIcon />
                             </IconButton>
                         </>

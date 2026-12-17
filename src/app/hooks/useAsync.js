@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { mediaKey } from "../utils/media";
 
 // Runs an async function whenever `deps` change and tracks loading / error state.
 export function useAsync(fn, deps) {
@@ -41,8 +42,9 @@ export function usePaginated(fetchPage, deps) {
                 if (current !== generation.current) return;
                 setItems(prev => {
                     const base = reset ? [] : prev;
-                    const seen = new Set(base.map(m => m.id));
-                    return [...base, ...data.results.filter(m => !seen.has(m.id))];
+                    // Keyed on type + id: a movie and a show can share an id.
+                    const seen = new Set(base.map(mediaKey));
+                    return [...base, ...data.results.filter(m => !seen.has(mediaKey(m)))];
                 });
                 setPage(data.page);
                 setTotalPages(Math.min(data.total_pages, 500));

@@ -25,7 +25,7 @@ export default function TrailerDialog({ video, open, onClose }) {
                     />
                 ) : (
                     <Typography sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }} color="text.secondary">
-                        No trailer available for this movie.
+                        No trailer available.
                     </Typography>
                 )}
             </Box>

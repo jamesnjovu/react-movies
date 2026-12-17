@@ -3,6 +3,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useRef } from "react";
 import { Link as RouterLink } from "react-router-dom";
+import { mediaKey } from "../../utils/media";
 import MovieCard, { MovieCardSkeleton } from "./MovieCard";
 
 const arrowSx = {
@@ -11,7 +12,7 @@ const arrowSx = {
     '&:hover': { bgcolor: 'rgba(255,255,255,.14)' },
 };
 
-// A horizontally scrolling row of movies. Pass `items` to render cards, or any
+// A horizontally scrolling row of movies and shows. Pass `items` to render cards, or any
 // custom children (e.g. cast cards) with `children`.
 export default function MovieRow({ title, items, loading, seeAllTo, children, action }) {
     const scroller = useRef(null);
@@ -58,7 +59,7 @@ export default function MovieRow({ title, items, loading, seeAllTo, children, ac
             >
                 {children || (loading
                     ? Array.from({ length: 8 }, (_, i) => <MovieCardSkeleton key={i} />)
-                    : items.map(movie => <MovieCard key={movie.id} movie={movie} />))}
+                    : items.map(movie => <MovieCard key={mediaKey(movie)} movie={movie} />))}
             </Box>
         </Box>
     );

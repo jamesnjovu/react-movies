@@ -1,8 +1,10 @@
 import { Box, Card, CardActionArea, Skeleton, Typography } from "@mui/material";
 import MovieIcon from "@mui/icons-material/MovieOutlined";
+import TvIcon from "@mui/icons-material/TvOutlined";
 import { Link as RouterLink } from "react-router-dom";
 import { imageUrl } from "../../api/movie_agent";
 import { year } from "../../utils/format";
+import { mediaPath, mediaType } from "../../utils/media";
 import RatingBadge from "./RatingBadge";
 import { FavoriteButton, WatchlistButton } from "./LibraryButtons";
 
@@ -31,8 +33,11 @@ export function MovieCardSkeleton() {
     );
 }
 
+// A poster card for a movie or show (any normalized TMDB item).
 export default function MovieCard({ movie }) {
     const poster = imageUrl(movie.poster_path, 'w342');
+    const isTv = mediaType(movie) === 'tv';
+    const to = mediaPath(movie);
 
     return (
         <Box sx={{ minWidth: 0 }}>
@@ -50,7 +55,7 @@ export default function MovieCard({ movie }) {
                     '&:hover .card-actions, &:focus-within .card-actions': { opacity: 1 },
                 }}
             >
-                <CardActionArea component={RouterLink} to={`/movie/${movie.id}`} aria-label={movie.title}>
+                <CardActionArea component={RouterLink} to={to} aria-label={movie.title}>
                     <Box sx={{ position: 'relative', aspectRatio: '2 / 3' }}>
                         {poster ? (
                             <Box
@@ -60,7 +65,7 @@ export default function MovieCard({ movie }) {
                                 loading="lazy"
                                 sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                             />
-                        ) : <PosterPlaceholder />}
+                        ) : <PosterPlaceholder icon={isTv ? TvIcon : MovieIcon} />}
                         <Box sx={{
                             position: 'absolute',
                             inset: 0,
@@ -82,13 +87,13 @@ export default function MovieCard({ movie }) {
                         transition: 'opacity .2s',
                     }}
                 >
-                    <FavoriteButton movie={movie} size="small" sx={{ bgcolor: 'rgba(0,0,0,.6)', '&:hover': { bgcolor: 'rgba(0,0,0,.85)' } }} />
-                    <WatchlistButton movie={movie} size="small" sx={{ bgcolor: 'rgba(0,0,0,.6)', '&:hover': { bgcolor: 'rgba(0,0,0,.85)' } }} />
+                    <FavoriteButton item={movie} size="small" sx={{ bgcolor: 'rgba(0,0,0,.6)', '&:hover': { bgcolor: 'rgba(0,0,0,.85)' } }} />
+                    <WatchlistButton item={movie} size="small" sx={{ bgcolor: 'rgba(0,0,0,.6)', '&:hover': { bgcolor: 'rgba(0,0,0,.85)' } }} />
                 </Box>
             </Card>
             <Typography
                 component={RouterLink}
-                to={`/movie/${movie.id}`}
+                to={to}
                 variant="subtitle2"
                 noWrap
                 title={movie.title}
@@ -97,7 +102,7 @@ export default function MovieCard({ movie }) {
                 {movie.title}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-                {year(movie.release_date) || 'TBA'}
+                {year(movie.release_date) || 'TBA'}{isTv ? ' · Series' : ''}
             </Typography>
         </Box>
     );

@@ -12,16 +12,17 @@ const stop = (fn) => (e) => {
     fn();
 };
 
-export const FavoriteButton = observer(({ movie, size = 'medium', sx }) => {
+// Favorite and watchlist toggles. `item` is a normalized movie or show.
+export const FavoriteButton = observer(({ item, size = 'medium', sx }) => {
     const store = useStore();
-    const active = store.isFavorite(movie.id);
+    const active = store.isFavorite(item);
     return (
         <Tooltip title={active ? 'Remove from favorites' : 'Add to favorites'}>
             <IconButton
                 size={size}
                 aria-pressed={active}
                 aria-label={active ? 'Remove from favorites' : 'Add to favorites'}
-                onClick={stop(() => store.toggleFavorite(movie))}
+                onClick={stop(() => store.toggleFavorite(item))}
                 sx={{ color: active ? 'secondary.main' : 'common.white', ...sx }}
             >
                 {active ? <FavoriteIcon fontSize="inherit" /> : <FavoriteBorderIcon fontSize="inherit" />}
@@ -30,16 +31,16 @@ export const FavoriteButton = observer(({ movie, size = 'medium', sx }) => {
     );
 });
 
-export const WatchlistButton = observer(({ movie, size = 'medium', sx }) => {
+export const WatchlistButton = observer(({ item, size = 'medium', sx }) => {
     const store = useStore();
-    const active = store.isInWatchlist(movie.id);
+    const active = store.isInWatchlist(item);
     return (
         <Tooltip title={active ? 'Remove from watchlist' : 'Add to watchlist'}>
             <IconButton
                 size={size}
                 aria-pressed={active}
                 aria-label={active ? 'Remove from watchlist' : 'Add to watchlist'}
-                onClick={stop(() => store.toggleWatchlist(movie))}
+                onClick={stop(() => store.toggleWatchlist(item))}
                 sx={{ color: active ? 'primary.main' : 'common.white', ...sx }}
             >
                 {active ? <BookmarkAddedIcon fontSize="inherit" /> : <BookmarkAddIcon fontSize="inherit" />}

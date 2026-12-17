@@ -5,8 +5,16 @@ import { useParams } from "react-router-dom";
 import agents, { imageUrl } from "../../api/movie_agent";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { longDate } from "../../utils/format";
+import { mediaKey, mediaType } from "../../utils/media";
+import BackButton from "../components/BackButton";
 import MovieGrid from "../components/MovieGrid";
 import { ErrorState } from "../components/StateViews";
+
+// Talk (10767) and News (10763) shows: guest spots there would swamp the filmography.
+const HIDDEN_TV_GENRES = [10767, 10763];
+
+const hiddenCredit = (credit) => mediaType(credit) === 'tv'
+    && (credit.genre_ids || []).some(id => HIDDEN_TV_GENRES.includes(id));
 
 const age = (birthday, deathday) => {
     if (!birthday) return null;
@@ -17,6 +25,16 @@ const age = (birthday, deathday) => {
     return years;
 };
 
+// Every state of the page keeps the back button in the same spot above the content.
+function PersonFrame({ children }) {
+    return (
+        <Box sx={{ pt: { xs: 2, md: 3 } }}>
+            <BackButton sx={{ mb: 2 }} />
+            {children}
+        </Box>
+    );
+}
+
 export default function PersonDetails() {
     const { id } = useParams();
     const { data: person, loading, error, retry } = useAsync(() => agents.People.details(id), [id]);
@@ -25,33 +43,38 @@ export default function PersonDetails() {
 
     const credits = useMemo(() => {
         if (!person) return [];
-        const all = [...person.movie_credits.cast, ...person.movie_credits.crew];
+        const { cast, crew } = person.combined_credits;
         const seen = new Set();
-        return all
-            .filter(m => !seen.has(m.id) && seen.add(m.id))
+        return [...cast, ...crew]
+            .filter(credit => !hiddenCredit(credit))
+            .filter(credit => !seen.has(mediaKey(credit)) && seen.add(mediaKey(credit)))
             .sort((a, b) => b.popularity - a.popularity);
     }, [person]);
 
     if (loading) {
         return (
-            <Grid container spacing={4} sx={{ pt: { xs: 3, md: 5 } }}>
-                <Grid item xs={12} sm={4} md={3}><Skeleton variant="rounded" sx={{ aspectRatio: '2 / 3', height: 'auto' }} /></Grid>
-                <Grid item xs={12} sm={8} md={9}>
-                    <Skeleton variant="text" sx={{ fontSize: '3rem', width: '50%' }} />
-                    <Skeleton variant="rounded" height={160} />
+            <PersonFrame>
+                <Grid container spacing={{ xs: 3, md: 5 }}>
+                    <Grid item xs={7} sm={4} md={3} sx={{ mx: { xs: 'auto', sm: 0 } }}>
+                        <Skeleton variant="rounded" sx={{ aspectRatio: '2 / 3', height: 'auto', borderRadius: 3 }} />
+                    </Grid>
+                    <Grid item xs={12} sm={8} md={9}>
+                        <Skeleton variant="text" sx={{ fontSize: '3rem', width: '50%' }} />
+                        <Skeleton variant="rounded" height={160} />
+                    </Grid>
                 </Grid>
-            </Grid>
+            </PersonFrame>
         );
     }
-    if (error) return <ErrorState error={error} onRetry={retry} />;
+    if (error) return <PersonFrame><ErrorState error={error} onRetry={retry} /></PersonFrame>;
 
     const personAge = age(person.birthday, person.deathday);
     const bio = person.biography || `We don't have a biography for ${person.name}.`;
     const longBio = bio.length > 600;
 
     return (
-        <Box>
-            <Grid container spacing={{ xs: 3, md: 5 }} sx={{ pt: { xs: 3, md: 5 } }}>
+        <PersonFrame>
+            <Grid container spacing={{ xs: 3, md: 5 }}>
                 <Grid item xs={7} sm={4} md={3} sx={{ mx: { xs: 'auto', sm: 0 } }}>
                     <Avatar
                         variant="rounded"
@@ -64,7 +87,7 @@ export default function PersonDetails() {
                     <Stack spacing={1.5} sx={{ mt: 3 }}>
                         <Box>
                             <Typography variant="caption" color="text.secondary">KNOWN FOR</Typography>
-                            <Typography>{person.known_for_department || '—'}</Typography>
+                            <Typography>{person.known_for_department || '-'}</Typography>
                         </Box>
                         <Box>
                             <Typography variant="caption" color="text.secondary">BORN</Typography>
@@ -115,6 +138,6 @@ export default function PersonDetails() {
                     <MovieGrid items={credits.slice(0, 60)} />
                 </Grid>
             </Grid>
-        </Box>
+        </PersonFrame>
     );
 }

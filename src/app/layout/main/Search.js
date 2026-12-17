@@ -9,7 +9,7 @@ import { EmptyState, ErrorState } from "../components/StateViews";
 
 function Results({ query }) {
     const { items, loading, error, loadMore, retry, hasMore, totalResults } = usePaginated(
-        (page) => agents.Movies.search(query, page),
+        (page) => agents.searchAll(query, page),
         [query],
     );
 
@@ -47,7 +47,7 @@ export default function Search() {
             </Typography>
             {query
                 ? <Results query={query} />
-                : <EmptyState icon={SearchIcon} title="Find your next movie" message="Start typing in the search bar above." />}
+                : <EmptyState icon={SearchIcon} title="Find your next movie or show" message="Start typing in the search bar above." />}
         </>
     );
 }

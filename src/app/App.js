@@ -7,17 +7,17 @@ import ScrollToTop from './layout/components/ScrollToTop';
 import SeasonalEffect from './layout/components/SeasonalEffect';
 import Toaster from './layout/components/Toaster';
 import Home from './layout/main/Home';
+import { isHeroPage } from './utils/routes';
 
 const Discover = lazy(() => import('./layout/main/Discover'));
 const Search = lazy(() => import('./layout/main/Search'));
+const SectionPage = lazy(() => import('./layout/main/SectionPage'));
 const CategoryPage = lazy(() => import('./layout/main/CategoryPage'));
 const MovieDetails = lazy(() => import('./layout/main/MovieDetails'));
+const TvDetails = lazy(() => import('./layout/main/TvDetails'));
 const PersonDetails = lazy(() => import('./layout/main/PersonDetails'));
 const Library = lazy(() => import('./layout/main/Library'));
 const NotFound = lazy(() => import('./layout/main/NotFound'));
-
-// Pages with a full-bleed hero that sits underneath the transparent header.
-const isHeroPage = (pathname) => pathname === '/' || pathname.startsWith('/movie/');
 
 function App() {
   const { pathname } = useLocation();
@@ -33,8 +33,15 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="discover" element={<Discover />} />
             <Route path="search" element={<Search />} />
-            <Route path="movies/:category" element={<CategoryPage />} />
+            {/* Keyed so switching between sections starts each page fresh. */}
+            <Route path="movies" element={<SectionPage key="movies" section="movies" />} />
+            <Route path="series" element={<SectionPage key="series" section="series" />} />
+            <Route path="anime" element={<SectionPage key="anime" section="anime" />} />
+            <Route path="movies/:category" element={<CategoryPage key="movies" section="movies" />} />
+            <Route path="series/:category" element={<CategoryPage key="series" section="series" />} />
+            <Route path="anime/:category" element={<CategoryPage key="anime" section="anime" />} />
             <Route path="movie/:id" element={<MovieDetails />} />
+            <Route path="tv/:id" element={<TvDetails />} />
             <Route path="person/:id" element={<PersonDetails />} />
             <Route path="library" element={<Library />} />
             <Route path="liked" element={<Navigate to="/library" replace />} />
