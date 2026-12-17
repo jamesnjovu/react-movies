@@ -5,6 +5,7 @@ const KEYS = {
     favorites: 'cinescope:favorites',
     watchlist: 'cinescope:watchlist',
     recent: 'cinescope:recent',
+    tvProgress: 'cinescope:tvProgress',
 };
 const LEGACY_LIKED_KEY = 'bptn-Liked1-movie';
 const MAX_RECENT = 20;
@@ -30,6 +31,15 @@ const read = (key) => {
     }
 };
 
+const readObject = (key) => {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (_e) {
+        return {};
+    }
+};
+
 const write = (key, value) => {
     try {
         localStorage.setItem(key, JSON.stringify(value));
@@ -42,6 +52,7 @@ export default class MovieStore {
     favorites = [];
     watchlist = [];
     recent = [];
+    tvProgress = {};
     toast = null;
 
     constructor() {
@@ -57,6 +68,7 @@ export default class MovieStore {
         this.favorites = (read(KEYS.favorites) || read(LEGACY_LIKED_KEY) || []).map(slim);
         this.watchlist = (read(KEYS.watchlist) || []).map(slim);
         this.recent = (read(KEYS.recent) || []).map(slim);
+        this.tvProgress = readObject(KEYS.tvProgress);
     }
 
     notify = (message) => {
@@ -105,5 +117,16 @@ export default class MovieStore {
     clearList = (list) => {
         this[list] = [];
         write(KEYS[list], []);
+    }
+
+    getLastWatchedEpisode = (showId) => this.tvProgress[String(showId)] || null;
+
+    setLastWatchedEpisode = (showId, season, episode, name = '') => {
+        if (showId == null || season == null || episode == null) return;
+        this.tvProgress = {
+            ...this.tvProgress,
+            [String(showId)]: { season, episode, name },
+        };
+        write(KEYS.tvProgress, this.tvProgress);
     }
 }

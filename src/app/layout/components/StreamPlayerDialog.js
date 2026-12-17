@@ -77,99 +77,101 @@ export default function StreamPlayerDialog({
                 },
             }}
         >
-            <Stack
-                direction="row"
-                alignItems="center"
-                spacing={1.5}
-                sx={{
-                    px: { xs: 2, sm: 3 },
-                    py: 1.25,
-                    bgcolor: 'rgba(10, 12, 18, 0.94)',
-                    borderBottom: '1px solid rgba(255,255,255,0.08)',
-                    flexShrink: 0,
-                }}
-            >
-                <LiveTvRoundedIcon sx={{ color: 'primary.main', fontSize: 22, flexShrink: 0 }} />
-                <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                    <Stack direction="row" spacing={1} alignItems="center">
-                        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700, color: '#fff' }}>
-                            {title}
-                        </Typography>
-                        {subtitle && (
-                            <Chip
-                                label={subtitle}
+            {!isFullscreen && (
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1.5}
+                    sx={{
+                        px: { xs: 2, sm: 3 },
+                        py: 1.25,
+                        bgcolor: 'rgba(10, 12, 18, 0.94)',
+                        borderBottom: '1px solid rgba(255,255,255,0.08)',
+                        flexShrink: 0,
+                    }}
+                >
+                    <LiveTvRoundedIcon sx={{ color: 'primary.main', fontSize: 22, flexShrink: 0 }} />
+                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                        <Stack direction="row" spacing={1} alignItems="center">
+                            <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700, color: '#fff' }}>
+                                {title}
+                            </Typography>
+                            {subtitle && (
+                                <Chip
+                                    label={subtitle}
+                                    size="small"
+                                    sx={{
+                                        height: 22,
+                                        fontSize: '0.74rem',
+                                        fontWeight: 600,
+                                        bgcolor: 'rgba(255,255,255,0.1)',
+                                        color: 'rgba(255,255,255,0.9)',
+                                    }}
+                                />
+                            )}
+                        </Stack>
+                    </Box>
+
+                    {(onPrev || onNext) && (
+                        <Stack direction="row" spacing={0.75} sx={{ display: { xs: 'none', sm: 'flex' } }}>
+                            <Button
                                 size="small"
+                                color="inherit"
+                                startIcon={<SkipPreviousRoundedIcon />}
+                                disabled={!hasPrev}
+                                onClick={onPrev}
                                 sx={{
-                                    height: 22,
-                                    fontSize: '0.74rem',
-                                    fontWeight: 600,
-                                    bgcolor: 'rgba(255,255,255,0.1)',
-                                    color: 'rgba(255,255,255,0.9)',
+                                    px: 1.5,
+                                    bgcolor: 'rgba(255,255,255,0.08)',
+                                    '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
                                 }}
-                            />
-                        )}
-                    </Stack>
-                </Box>
+                            >
+                                Prev
+                            </Button>
+                            <Button
+                                size="small"
+                                color="inherit"
+                                endIcon={<SkipNextRoundedIcon />}
+                                disabled={!hasNext}
+                                onClick={onNext}
+                                sx={{
+                                    px: 1.5,
+                                    bgcolor: 'rgba(255,255,255,0.08)',
+                                    '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
+                                }}
+                            >
+                                Next
+                            </Button>
+                        </Stack>
+                    )}
 
-                {(onPrev || onNext) && (
-                    <Stack direction="row" spacing={0.75} sx={{ display: { xs: 'none', sm: 'flex' } }}>
-                        <Button
-                            size="small"
-                            color="inherit"
-                            startIcon={<SkipPreviousRoundedIcon />}
-                            disabled={!hasPrev}
-                            onClick={onPrev}
+                    <Tooltip title={fullscreenLabel}>
+                        <IconButton
+                            aria-label={fullscreenLabel}
+                            onClick={toggleFullscreen}
                             sx={{
-                                px: 1.5,
-                                bgcolor: 'rgba(255,255,255,0.08)',
-                                '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
+                                color: 'rgba(255,255,255,0.85)',
+                                '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
                             }}
                         >
-                            Prev
-                        </Button>
-                        <Button
-                            size="small"
-                            color="inherit"
-                            endIcon={<SkipNextRoundedIcon />}
-                            disabled={!hasNext}
-                            onClick={onNext}
+                            {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                        </IconButton>
+                    </Tooltip>
+
+                    <Tooltip title="Close player">
+                        <IconButton
+                            aria-label="Close player"
+                            onClick={handleClose}
                             sx={{
-                                px: 1.5,
-                                bgcolor: 'rgba(255,255,255,0.08)',
-                                '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
+                                color: 'rgba(255,255,255,0.85)',
+                                '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
                             }}
                         >
-                            Next
-                        </Button>
-                    </Stack>
-                )}
-
-                <Tooltip title={fullscreenLabel}>
-                    <IconButton
-                        aria-label={fullscreenLabel}
-                        onClick={toggleFullscreen}
-                        sx={{
-                            color: 'rgba(255,255,255,0.85)',
-                            '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
-                        }}
-                    >
-                        {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-                    </IconButton>
-                </Tooltip>
-
-                <Tooltip title="Close player">
-                    <IconButton
-                        aria-label="Close player"
-                        onClick={handleClose}
-                        sx={{
-                            color: 'rgba(255,255,255,0.85)',
-                            '&:hover': { bgcolor: 'rgba(255,255,255,0.12)', color: '#fff' },
-                        }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Tooltip>
-            </Stack>
+                            <CloseIcon />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
+            )}
 
             <Box sx={{ position: 'relative', flexGrow: 1, width: '100%', bgcolor: '#000' }}>
                 {open && src ? (

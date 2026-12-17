@@ -215,7 +215,10 @@ function TvDetails() {
 
     const trailer = pickTrailer(show.videos?.results);
     const offer = bestOffer(localProviders(show['watch/providers']));
-    const firstSeason = show.seasons?.length > 0 ? defaultSeason(show) : 1;
+    const orderedSeasons = orderSeasons(show.seasons);
+    const firstSeason = orderedSeasons[0]?.season_number ?? 1;
+    const lastWatched = store.getLastWatchedEpisode(show.id);
+    const resumeTarget = lastWatched || { season: firstSeason, episode: 1 };
     const canStream = hasStreamProxy && show.seasons?.length > 0;
     const hasPrimary = Boolean(canStream || offer);
     const rating = contentRating(show);
@@ -232,6 +235,11 @@ function TvDetails() {
         runtime(episodeRuntime),
     ].filter(Boolean);
 
+    const openEpisode = (ep) => {
+        store.setLastWatchedEpisode(show.id, ep.season, ep.episode, ep.name || '');
+        setActiveEpisode(ep);
+    };
+
     const activeIdx = activeEpisode?.episodes
         ? activeEpisode.episodes.findIndex(ep => ep.episode_number === activeEpisode.episode)
         : -1;
@@ -239,7 +247,7 @@ function TvDetails() {
         if (!activeEpisode?.episodes || activeIdx < 0) return;
         const target = activeEpisode.episodes[activeIdx + delta];
         if (!target) return;
-        setActiveEpisode({
+        openEpisode({
             season: activeEpisode.season,
             episode: target.episode_number,
             name: target.name,
@@ -319,10 +327,10 @@ function TvDetails() {
                             variant="contained"
                             size="large"
                             startIcon={<PlayArrowIcon sx={{ fontSize: '1.45rem !important' }} />}
-                            onClick={() => setActiveEpisode({ season: firstSeason, episode: 1 })}
+                            onClick={() => openEpisode({ season: resumeTarget.season, episode: resumeTarget.episode, name: resumeTarget.name })}
                             sx={primaryCtaSx}
                         >
-                            Watch S{firstSeason} · E1
+                            Watch S{resumeTarget.season} · E{resumeTarget.episode}
                         </Button>
                     )}
                     {offer && !canStream && (
@@ -394,7 +402,7 @@ function TvDetails() {
                         <SeasonEpisodes
                             key={show.id}
                             show={show}
-                            onPlayEpisode={hasStreamProxy ? setActiveEpisode : undefined}
+                            onPlayEpisode={hasStreamProxy ? openEpisode : undefined}
                         />
                     )}
                     {cast.length > 0 && (

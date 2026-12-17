@@ -34,4 +34,14 @@ describe('MovieStore', () => {
         store.addRecent({ id: 1, media_type: 'tv', title: 'Show' });
         expect(store.recent.map(m => `${m.media_type}:${m.id}`)).toEqual(['tv:1', 'movie:1']);
     });
+
+    it('remembers the last watched episode per show in localStorage', () => {
+        const store = new MovieStore();
+        expect(store.getLastWatchedEpisode(1100)).toBeNull();
+        store.setLastWatchedEpisode(1100, 2, 3, 'Sweet Taste of Liberty');
+        expect(store.getLastWatchedEpisode(1100)).toEqual({ season: 2, episode: 3, name: 'Sweet Taste of Liberty' });
+
+        const reloaded = new MovieStore();
+        expect(reloaded.getLastWatchedEpisode(1100)).toEqual({ season: 2, episode: 3, name: 'Sweet Taste of Liberty' });
+    });
 });
