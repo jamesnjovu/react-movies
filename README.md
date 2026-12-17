@@ -9,8 +9,11 @@ A movie discovery app built with React, MUI and MobX on top of the [TMDB API](ht
 - **Home** – rotating hero with trending movies and trailers, genre shortcuts, and rows for Trending, Popular, Now Playing, Top Rated and Upcoming
 - **Search** – live, debounced search from the header with infinite scrolling results
 - **Discover** – filter by genre, release year and minimum rating, and sort by popularity, rating, newest, box office or title. Filters live in the URL, so you can share them.
-- **Movie details** – backdrop hero, certification, runtime, genres, user score, tagline, director and writers, an in-app YouTube trailer, a muted trailer preview playing behind the hero on larger screens, top cast, recommendations, where to watch (streaming, free, with ads, rent or buy for your region) with a "Watch now" shortcut, budget, revenue and more
-- **Watch free** – public domain and Creative Commons films are played right on the movie page from the [Internet Archive](https://archive.org/details/feature_films). A copy is only shown when it carries an open license and its title and year match the movie, so unlicensed uploads are skipped.
+- **Movie details** – backdrop hero, certification, runtime, genres, user score, tagline, director and writers, an in-app YouTube trailer, top cast, recommendations, where to watch (streaming, rent or buy for your region), budget, revenue and more
+- **Watch full movies (legally)**
+  - Public-domain classics play in the app through the [Internet Archive](https://archive.org/details/feature_films) player ("Watch full movie · Free"), and a *Free Classics* row on the home page lists them.
+  - For everything else, a "Watch now" button opens the best legal option in your region (free with ads, subscription, rent or buy), using TMDB / JustWatch data.
+  - A *Free to Stream* row and a "Where to watch" filter on Discover help find movies you can watch at no cost.
 - **People** – biography, age, place of birth and full filmography for cast and crew
 - **My Library** – favorites, watchlist and recently viewed movies, saved in your browser and synced across tabs. Liked movies from the old version move into favorites automatically.
 - Dark, responsive UI with skeleton loaders, error and empty states, toasts, a share button and keyboard-accessible controls
@@ -63,7 +66,7 @@ Optional hardening: in the Cloudflare dashboard, add a **Rate limiting rule** fo
 ### 3. Point the app at the proxy
 
 - **Locally:** put `REACT_APP_TMDB_PROXY_URL=https://tmdb-proxy.<your-subdomain>.workers.dev` in `.env.local`
-- **GitHub Pages:** go to **Settings → Secrets and variables → Actions → Variables** and add a repository variable `TMDB_PROXY_URL` with the worker URL
+- **GitHub Pages:** go to **Settings → Secrets and variables → Actions** and add `TMDB_PROXY_URL` with the worker URL, either as a repository variable or as a repository secret (both work)
 
 The proxy URL is not a secret. Anyone can see it, but without your key and outside your allowed origins it's useless to them.
 
@@ -71,9 +74,9 @@ The proxy URL is not a secret. Anyone can see it, but without your key and outsi
 
 ### Option A: GitHub Actions (recommended)
 
-The workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds and deploys on every push to `main`.
+The workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds the app on every push to `main` and publishes it to the `gh-pages` branch.
 
-1. **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**
+1. **Settings → Pages → Build and deployment → Source:** choose **Deploy from a branch**, then pick `gh-pages` / `(root)`
 2. Add the `TMDB_PROXY_URL` repository variable (see above)
 3. Push to `main`, or run the workflow by hand from the Actions tab
 
@@ -83,7 +86,7 @@ The workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) b
 REACT_APP_TMDB_PROXY_URL=https://tmdb-proxy.<your-subdomain>.workers.dev npm run deploy
 ```
 
-This builds and pushes to the `gh-pages` branch. In that case set the Pages source to the `gh-pages` branch.
+This builds and pushes to the same `gh-pages` branch from your machine.
 
 ## Scripts
 

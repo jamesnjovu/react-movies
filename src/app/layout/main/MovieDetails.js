@@ -2,23 +2,23 @@ import {
     Avatar, Box, Button, Chip, Divider, Grid, IconButton, Link, Skeleton, Stack, Tooltip, Typography,
 } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
+import PlayCircleIcon from "@mui/icons-material/PlayCircleFilled";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ShareIcon from "@mui/icons-material/IosShare";
 import PersonIcon from "@mui/icons-material/Person";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import agents, { imageUrl } from "../../api/movie_agent";
-import { findFreeFilm } from "../../api/archive_agent";
+import { findFullMovie } from "../../api/archive";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useStore } from "../../store/store";
-import { languageName, localProviders, longDate, money, pickTrailer, region, runtime, year } from "../../utils/format";
-import BackdropTrailer from "../components/BackdropTrailer";
+import { languageName, longDate, money, pickTrailer, region, runtime, year } from "../../utils/format";
 import { PosterPlaceholder } from "../components/MovieCard";
 import MovieRow from "../components/MovieRow";
 import RatingBadge from "../components/RatingBadge";
 import TrailerDialog from "../components/TrailerDialog";
+import FullMovieDialog from "../components/FullMovieDialog";
 import { FavoriteButton, WatchlistButton } from "../components/LibraryButtons";
 import { ErrorState } from "../components/StateViews";
 
@@ -29,35 +29,6 @@ const certification = (movie) => {
 };
 
 const roundButton = { border: '1px solid rgba(255,255,255,.25)', bgcolor: 'rgba(0,0,0,.3)' };
-
-const newTab = { target: '_blank', rel: 'noopener noreferrer' };
-
-// Unique provider names, in TMDB's display order.
-const providerNames = (lists) => {
-    const names = new Map();
-    lists.flat().filter(Boolean).forEach(p => names.set(p.provider_id, p.provider_name));
-    return [...names.values()];
-};
-
-const listNames = (names, max = 3) => (names.length > max
-    ? `${names.slice(0, max).join(', ')} and ${names.length - max} more`
-    : names.join(', '));
-
-// The hero's "Watch now" / "Rent or buy" call to action, from TMDB watch providers.
-const watchOption = (providers) => {
-    const local = localProviders(providers);
-    if (!local?.link) return null;
-    const streaming = providerNames([local.flatrate, local.free, local.ads]);
-    if (streaming.length) return { label: 'Watch now', hint: `Stream on ${listNames(streaming)}`, link: local.link };
-    const paid = providerNames([local.rent, local.buy]);
-    if (paid.length) return { label: 'Rent or buy', hint: `Rent or buy on ${listNames(paid)}`, link: local.link };
-    return null;
-};
-
-// The fixed header is 56px tall (64px from sm up); keep #watch clear of it.
-const watchScrollMargin = { xs: 72, sm: 88 };
-
-const isPublicDomain = (licenseUrl) => /\/publicdomain\//i.test(licenseUrl || '');
 
 function CastCard({ person }) {
     return (
@@ -79,16 +50,32 @@ function CastCard({ person }) {
     );
 }
 
+// Where-to-watch categories in order of preference (cheapest first).
+const OFFERS = [
+    { key: 'free', label: 'Free', action: 'Watch free on' },
+    { key: 'ads', label: 'With ads', action: 'Watch free on' },
+    { key: 'flatrate', label: 'Stream', action: 'Stream on' },
+    { key: 'rent', label: 'Rent', action: 'Rent on' },
+    { key: 'buy', label: 'Buy', action: 'Buy on' },
+];
+
+const localProviders = (providers) => providers?.results?.[region()] || providers?.results?.US || null;
+
+// The best way to watch the full movie legally, e.g. { label: 'Watch free on Tubi', link }.
+const bestOffer = (local) => {
+    if (!local) return null;
+    const offer = OFFERS.find(o => local[o.key]?.length);
+    if (!offer) return null;
+    const provider = [...local[offer.key]].sort((a, b) => a.display_priority - b.display_priority)[0];
+    return { label: `${offer.action} ${provider.provider_name}`, link: local.link, free: offer.key === 'free' || offer.key === 'ads' };
+};
+
 function Providers({ providers }) {
     const local = localProviders(providers);
     if (!local) return null;
-    const groups = [
-        ['Stream', local.flatrate],
-        ['Free', local.free],
-        ['Ads', local.ads],
-        ['Rent', local.rent],
-        ['Buy', local.buy],
-    ].filter(([, list]) => list && list.length);
+    const groups = OFFERS
+        .map(o => [o.label, local[o.key]])
+        .filter(([, list]) => list && list.length);
     if (!groups.length) return null;
 
     return (
@@ -97,7 +84,7 @@ function Providers({ providers }) {
             <Stack spacing={1.5}>
                 {groups.map(([label, list]) => (
                     <Stack key={label} direction="row" alignItems="center" spacing={1.5}>
-                        <Typography variant="body2" color="text.secondary" sx={{ width: 48 }}>{label}</Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ width: 64, flexShrink: 0 }}>{label}</Typography>
                         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                             {list.slice(0, 8).map(p => (
                                 <Tooltip key={p.provider_id} title={p.provider_name}>
@@ -141,68 +128,26 @@ function DetailsSkeleton() {
     );
 }
 
-function FreeFilm({ film, movieTitle, sectionRef }) {
-    const page = `https://archive.org/details/${encodeURIComponent(film.identifier)}`;
-    return (
-        <Box
-            component="section"
-            id="watch"
-            ref={sectionRef}
-            tabIndex={-1}
-            aria-labelledby="watch-heading"
-            sx={{ my: { xs: 3, md: 5 }, scrollMarginTop: watchScrollMargin, '&:focus': { outline: 'none' } }}
-        >
-            <Typography id="watch-heading" variant="h5" component="h2" sx={{ mb: 1.5 }}>Watch the full film</Typography>
-            <Box sx={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 3, overflow: 'hidden', bgcolor: '#000' }}>
-                <Box
-                    component="iframe"
-                    src={`https://archive.org/embed/${encodeURIComponent(film.identifier)}`}
-                    title={`${movieTitle} (full film)`}
-                    allow="fullscreen; picture-in-picture"
-                    allowFullScreen
-                    loading="lazy"
-                    sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
-                />
-            </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                {isPublicDomain(film.licenseUrl) ? 'Public domain' : 'Creative Commons licensed'} film streamed from the Internet Archive.{' '}
-                <Link href={page} {...newTab} color="inherit" aria-label="View on archive.org (opens in a new tab)">
-                    View on archive.org
-                </Link>
-                {' · '}
-                <Link href={film.licenseUrl} {...newTab} color="inherit" aria-label="License (opens in a new tab)">
-                    License
-                </Link>
-            </Typography>
-        </Box>
-    );
-}
-
 function MovieDetails() {
     const { id } = useParams();
     const store = useStore();
     const { data: movie, loading, error, retry } = useAsync(() => agents.Movies.details(id), [id]);
     const [trailerOpen, setTrailerOpen] = useState(false);
-    const watchRef = useRef(null);
+    const [playerOpen, setPlayerOpen] = useState(false);
+    const [archiveId, setArchiveId] = useState(null);
     useDocumentTitle(movie ? `${movie.title} (${year(movie.release_date)})` : '');
-
-    // Optional: a public domain copy on the Internet Archive. Never blocks the page.
-    const movieId = movie?.id;
-    const { data: free } = useAsync(() => {
-        if (!movie) return Promise.resolve(null);
-        return findFreeFilm({
-            id: movie.id,
-            title: movie.title,
-            originalTitle: movie.original_title,
-            year: year(movie.release_date),
-        })
-            .then(film => film && { ...film, movieId: movie.id })
-            .catch(() => null);
-    }, [movieId]);
 
     useEffect(() => {
         if (movie) store.addRecent(movie);
     }, [movie, store]);
+
+    // Look for a free, public-domain copy of the full film.
+    useEffect(() => {
+        let active = true;
+        setArchiveId(null);
+        if (movie) findFullMovie(movie).then(found => active && setArchiveId(found));
+        return () => { active = false; };
+    }, [movie]);
 
     const crew = useMemo(() => {
         if (!movie) return [];
@@ -222,14 +167,9 @@ function MovieDetails() {
     if (error) return <Box sx={{ pt: 10 }}><ErrorState error={error} onRetry={retry} /></Box>;
 
     const trailer = pickTrailer(movie.videos?.results);
+    const offer = bestOffer(localProviders(movie['watch/providers']));
+    const hasPrimary = Boolean(archiveId || offer);
     const rating = certification(movie);
-    // Ignore a result that still belongs to the previous movie.
-    const freeFilm = free?.movieId === movie.id ? free : null;
-    const watch = watchOption(movie['watch/providers']);
-    const primaryAction = (freeFilm && 'free') || (watch && 'watch') || 'trailer';
-    const buttonProps = (action) => (action === primaryAction
-        ? { variant: 'contained' }
-        : { variant: 'outlined', color: 'inherit', sx: roundButton });
     const recommendations = movie.recommendations?.results?.length
         ? movie.recommendations.results
         : movie.similar?.results;
@@ -248,14 +188,6 @@ function MovieDetails() {
         }
     };
 
-    const scrollToWatch = () => {
-        const el = watchRef.current;
-        if (!el) return;
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-        el.focus({ preventScroll: true });
-    };
-
     return (
         <>
             <Box sx={{ position: 'relative', mx: { xs: -2, sm: -3 }, pt: { xs: 10, md: 14 }, pb: { xs: 4, md: 8 }, overflow: 'hidden' }}>
@@ -267,7 +199,6 @@ function MovieDetails() {
                         sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
                     />
                 )}
-                <BackdropTrailer video={trailer} title={movie.title} paused={trailerOpen} />
                 <Box sx={{
                     position: 'absolute',
                     inset: 0,
@@ -304,28 +235,34 @@ function MovieDetails() {
                             <Box sx={{ mr: 1 }}>
                                 <Typography variant="subtitle2" sx={{ lineHeight: 1.2 }}>User<br />score</Typography>
                             </Box>
-                            {freeFilm && (
-                                <Button {...buttonProps('free')} size="large" startIcon={<PlayCircleOutlineIcon />} onClick={scrollToWatch}>
-                                    Watch free
+                            {archiveId ? (
+                                <Button variant="contained" size="large" startIcon={<PlayCircleIcon />} onClick={() => setPlayerOpen(true)}>
+                                    Watch full movie · Free
+                                </Button>
+                            ) : offer && (
+                                <Button
+                                    variant="contained"
+                                    size="large"
+                                    href={offer.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    endIcon={<OpenInNewIcon />}
+                                >
+                                    {offer.label}
                                 </Button>
                             )}
-                            {watch && (
-                                <Tooltip title={watch.hint}>
-                                    <Button
-                                        {...buttonProps('watch')}
-                                        size="large"
-                                        href={watch.link}
-                                        {...newTab}
-                                        endIcon={<OpenInNewIcon />}
-                                        aria-label={`${watch.label}: ${watch.hint} (opens in a new tab)`}
-                                    >
-                                        {watch.label}
-                                    </Button>
-                                </Tooltip>
+                            {(trailer || !hasPrimary) && (
+                                <Button
+                                    variant={hasPrimary ? 'outlined' : 'contained'}
+                                    color={hasPrimary ? 'inherit' : 'primary'}
+                                    size="large"
+                                    startIcon={<PlayArrowIcon />}
+                                    onClick={() => setTrailerOpen(true)}
+                                    disabled={!trailer}
+                                >
+                                    {trailer ? 'Trailer' : 'No trailer'}
+                                </Button>
                             )}
-                            <Button {...buttonProps('trailer')} size="large" startIcon={<PlayArrowIcon />} onClick={() => setTrailerOpen(true)} disabled={!trailer}>
-                                {trailer ? 'Play trailer' : 'No trailer'}
-                            </Button>
                             <FavoriteButton movie={movie} sx={roundButton} />
                             <WatchlistButton movie={movie} sx={roundButton} />
                             <Tooltip title="Share">
@@ -357,7 +294,6 @@ function MovieDetails() {
 
             <Grid container spacing={4}>
                 <Grid item xs={12} md={9}>
-                    {freeFilm && <FreeFilm film={freeFilm} movieTitle={movie.title} sectionRef={watchRef} />}
                     {movie.credits.cast.length > 0 && (
                         <MovieRow title="Top cast">
                             {movie.credits.cast.slice(0, 20).map(person => <CastCard key={person.credit_id} person={person} />)}
@@ -387,6 +323,7 @@ function MovieDetails() {
             </Grid>
 
             <TrailerDialog open={trailerOpen} video={trailer} onClose={() => setTrailerOpen(false)} />
+            <FullMovieDialog archiveId={archiveId} title={movie.title} open={playerOpen} onClose={() => setPlayerOpen(false)} />
         </>
     );
 }
