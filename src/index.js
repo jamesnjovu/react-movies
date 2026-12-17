@@ -5,6 +5,7 @@ import { CssBaseline, ThemeProvider } from '@mui/material';
 import App from './app/App';
 import theme from './app/theme';
 import reportWebVitals from './reportWebVitals';
+import { registerServiceWorker } from './serviceWorkerRegistration';
 import { seasonStore, SeasonContext, store, StoreContext } from './app/store/store';
 
 // HashRouter keeps deep links (e.g. /#/movie/123) working on GitHub Pages,
@@ -29,3 +30,4 @@ root.render(
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 reportWebVitals();
+registerServiceWorker();
