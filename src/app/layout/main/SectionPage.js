@@ -21,16 +21,24 @@ export default function SectionPage({ section: key }) {
     return (
         <>
             <HeroBanner items={hero.data?.results} loading={hero.loading} eyebrow={section.eyebrow} />
-            <Box sx={{ position: 'relative', mt: { xs: -2, md: -4 } }}>
+            <Box sx={{ position: 'relative', mt: { xs: -2, md: -3 }, zIndex: 2 }}>
                 {section.type && <GenreChips type={section.type} />}
                 <MovieRow
                     title={section.categories[heroKey].title}
                     items={hero.data?.results}
                     loading={hero.loading}
                     seeAllTo={`${section.path}/${heroKey}`}
+                    variant="backdrop"
                 />
-                {key === 'movies' && <FreeToStreamRow />}
-                {rowKeys.map(category => <CategoryRow key={category} section={key} category={category} />)}
+                {key === 'movies' && <FreeToStreamRow variant="backdrop" />}
+                {rowKeys.map(category => (
+                    <CategoryRow
+                        key={category}
+                        section={key}
+                        category={category}
+                        variant={category === 'top_rated' ? 'ranked' : 'poster'}
+                    />
+                ))}
                 {key === 'movies' && <FreeClassicsRow />}
             </Box>
         </>

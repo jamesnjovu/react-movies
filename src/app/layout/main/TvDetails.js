@@ -6,10 +6,11 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ShareIcon from "@mui/icons-material/IosShare";
 import TvIcon from "@mui/icons-material/TvOutlined";
 import EventIcon from "@mui/icons-material/EventOutlined";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
-import agents, { imageUrl } from "../../api/movie_agent";
+import agents, { hasStreamProxy, imageUrl, streamEpisodeUrl } from "../../api/movie_agent";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useStore } from "../../store/store";
 import { languageName, longDate, pickTrailer, region, runtime, year } from "../../utils/format";
@@ -18,8 +19,9 @@ import { PosterPlaceholder } from "../components/MovieCard";
 import MovieRow from "../components/MovieRow";
 import RatingBadge from "../components/RatingBadge";
 import TrailerDialog from "../components/TrailerDialog";
+import StreamPlayerDialog from "../components/StreamPlayerDialog";
 import {
-    bestOffer, CastCard, DetailHero, DetailsError, DetailsSkeleton, Fact, FactsCard, localProviders, Providers, roundButton, sharePage,
+    bestOffer, CastCard, DetailHero, DetailsError, DetailsSkeleton, Fact, FactsCard, localProviders, primaryCtaSx, Providers, roundButton, secondaryCtaSx, sharePage,
 } from "../components/DetailParts";
 import { FavoriteButton, WatchlistButton } from "../components/LibraryButtons";
 
@@ -46,11 +48,27 @@ function EpisodeSkeleton() {
     );
 }
 
-function Episode({ episode }) {
+function Episode({ episode, onPlay }) {
     const still = imageUrl(episode.still_path, 'w300');
     const meta = [episode.air_date && longDate(episode.air_date), runtime(episode.runtime)].filter(Boolean);
     return (
-        <Stack direction="row" spacing={2} component="li">
+        <Stack
+            direction="row"
+            spacing={2}
+            component="li"
+            sx={{
+                p: 1.25,
+                mx: -1.25,
+                borderRadius: 2.5,
+                transition: 'background-color .2s ease',
+                ...(onPlay && {
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
+                    '&:hover .ep-play': { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
+                }),
+            }}
+            onClick={onPlay}
+        >
             <Box sx={{
                 position: 'relative',
                 width: { xs: 120, sm: 220 },
@@ -59,6 +77,7 @@ function Episode({ episode }) {
                 borderRadius: 2,
                 overflow: 'hidden',
                 alignSelf: 'flex-start',
+                border: '1px solid rgba(255,255,255,0.08)',
             }}>
                 {still ? (
                     <Box
@@ -69,6 +88,29 @@ function Episode({ episode }) {
                         sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                 ) : <PosterPlaceholder icon={TvIcon} />}
+                {onPlay && (
+                    <Box
+                        className="ep-play"
+                        sx={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%) scale(0.9)',
+                            width: 42,
+                            height: 42,
+                            borderRadius: '50%',
+                            display: 'grid',
+                            placeItems: 'center',
+                            bgcolor: 'rgba(255,255,255,0.92)',
+                            color: '#06070a',
+                            boxShadow: '0 6px 20px rgba(0,0,0,0.6)',
+                            opacity: { xs: 0.9, md: 0 },
+                            transition: 'opacity .2s ease, transform .2s ease',
+                        }}
+                    >
+                        <PlayArrowIcon />
+                    </Box>
+                )}
             </Box>
             <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Stack direction="row" spacing={1.5} alignItems="flex-start">
@@ -103,7 +145,7 @@ function Episode({ episode }) {
 }
 
 // Season tabs with that season's episodes, fetched when the season is selected.
-function SeasonEpisodes({ show }) {
+function SeasonEpisodes({ show, onPlayEpisode }) {
     const seasons = useMemo(() => orderSeasons(show.seasons), [show]);
     const [selected, setSelected] = useState(() => defaultSeason(show));
     const { data, loading, error, retry } = useAsync(() => agents.Tv.season(show.id, selected), [show.id, selected]);
@@ -141,8 +183,14 @@ function SeasonEpisodes({ show }) {
             ) : episodes.length === 0 ? (
                 <Typography color="text.secondary">No episodes have been announced for this season yet.</Typography>
             ) : (
-                <Stack spacing={2.5} component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-                    {episodes.map(episode => <Episode key={episode.id} episode={episode} />)}
+                <Stack spacing={1.5} component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                    {episodes.map(episode => (
+                        <Episode
+                            key={episode.id}
+                            episode={episode}
+                            onPlay={onPlayEpisode ? () => onPlayEpisode({ season: selected, episode: episode.episode_number, name: episode.name, episodes }) : undefined}
+                        />
+                    ))}
                 </Stack>
             )}
         </Box>
@@ -154,6 +202,7 @@ function TvDetails() {
     const store = useStore();
     const { data: show, loading, error, retry } = useAsync(() => agents.Tv.details(id), [id]);
     const [trailerOpen, setTrailerOpen] = useState(false);
+    const [activeEpisode, setActiveEpisode] = useState(null);
     const firstYear = show ? year(show.release_date) : '';
     useDocumentTitle(show ? (firstYear ? `${show.title} (${firstYear})` : show.title) : '');
 
@@ -166,6 +215,9 @@ function TvDetails() {
 
     const trailer = pickTrailer(show.videos?.results);
     const offer = bestOffer(localProviders(show['watch/providers']));
+    const firstSeason = show.seasons?.length > 0 ? defaultSeason(show) : 1;
+    const canStream = hasStreamProxy && show.seasons?.length > 0;
+    const hasPrimary = Boolean(canStream || offer);
     const rating = contentRating(show);
     const years = tvYearRange(show);
     const episodeRuntime = show.episode_run_time?.[0] || show.last_episode_to_air?.runtime;
@@ -180,32 +232,100 @@ function TvDetails() {
         runtime(episodeRuntime),
     ].filter(Boolean);
 
+    const activeIdx = activeEpisode?.episodes
+        ? activeEpisode.episodes.findIndex(ep => ep.episode_number === activeEpisode.episode)
+        : -1;
+    const stepEpisode = (delta) => {
+        if (!activeEpisode?.episodes || activeIdx < 0) return;
+        const target = activeEpisode.episodes[activeIdx + delta];
+        if (!target) return;
+        setActiveEpisode({
+            season: activeEpisode.season,
+            episode: target.episode_number,
+            name: target.name,
+            episodes: activeEpisode.episodes,
+        });
+    };
+    const episodeStreamUrl = activeEpisode
+        ? streamEpisodeUrl(show.id, activeEpisode.season, activeEpisode.episode)
+        : null;
+    const episodeSubtitle = activeEpisode
+        ? `S${activeEpisode.season} · E${activeEpisode.episode}${activeEpisode.name ? ` · ${activeEpisode.name}` : ''}`
+        : '';
+
     return (
         <>
-            <DetailHero item={show} trailer={trailer} paused={trailerOpen} posterIcon={TvIcon} backTo="/series">
+            <DetailHero item={show} trailer={trailer} paused={trailerOpen || Boolean(activeEpisode)} posterIcon={TvIcon} backTo="/series">
                 <Typography variant="h3" component="h1">
                     {show.title}{' '}
                     {firstYear && (
                         <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>({firstYear})</Box>
                     )}
                 </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.5, color: 'text.secondary' }}>
-                    {rating && <Chip label={rating} size="small" variant="outlined" />}
-                    {years && <Typography variant="body2">{years}</Typography>}
-                    {meta.map(item => <Typography key={item} variant="body2">• {item}</Typography>)}
+                <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.75, color: 'text.secondary' }}>
+                    {show.vote_average > 0 && (
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 0.4,
+                                px: 1.1,
+                                py: 0.3,
+                                borderRadius: 1.5,
+                                bgcolor: 'rgba(245, 197, 24, 0.16)',
+                                border: '1px solid rgba(245, 197, 24, 0.38)',
+                                color: 'secondary.main',
+                                fontWeight: 700,
+                                fontSize: '0.85rem',
+                            }}
+                        >
+                            <StarRoundedIcon sx={{ fontSize: 16 }} />
+                            {show.vote_average.toFixed(1)}
+                        </Box>
+                    )}
+                    {rating && (
+                        <Chip
+                            label={rating}
+                            size="small"
+                            variant="outlined"
+                            sx={{ height: 24, borderColor: 'rgba(255,255,255,0.28)', color: '#fff', fontWeight: 600 }}
+                        />
+                    )}
+                    {years && <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>{years}</Typography>}
+                    {meta.map(item => <Typography key={item} variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>• {item}</Typography>)}
                 </Stack>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
                     {show.genres.map(g => (
-                        <Chip key={g.id} label={g.name} size="small" component={RouterLink} to={`/discover?type=tv&genres=${g.id}`} clickable />
+                        <Chip
+                            key={g.id}
+                            label={g.name}
+                            size="small"
+                            component={RouterLink}
+                            to={`/discover?type=tv&genres=${g.id}`}
+                            clickable
+                            sx={{
+                                bgcolor: 'rgba(255,255,255,0.08)',
+                                border: '1px solid rgba(255,255,255,0.14)',
+                                color: 'rgba(255,255,255,0.9)',
+                                '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' },
+                            }}
+                        />
                     ))}
                 </Stack>
 
                 <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 3 }}>
-                    <RatingBadge vote={show.vote_average} size={60} />
-                    <Box sx={{ mr: 1 }}>
-                        <Typography variant="subtitle2" sx={{ lineHeight: 1.2 }}>User<br />score</Typography>
-                    </Box>
-                    {offer && (
+                    {canStream && (
+                        <Button
+                            variant="contained"
+                            size="large"
+                            startIcon={<PlayArrowIcon sx={{ fontSize: '1.45rem !important' }} />}
+                            onClick={() => setActiveEpisode({ season: firstSeason, episode: 1 })}
+                            sx={primaryCtaSx}
+                        >
+                            Watch S{firstSeason} · E1
+                        </Button>
+                    )}
+                    {offer && !canStream && (
                         <Button
                             variant="contained"
                             size="large"
@@ -213,20 +333,21 @@ function TvDetails() {
                             target="_blank"
                             rel="noopener noreferrer"
                             endIcon={<OpenInNewIcon />}
+                            sx={primaryCtaSx}
                         >
                             {offer.label}
                         </Button>
                     )}
-                    {(trailer || !offer) && (
+                    {(trailer || !hasPrimary) && (
                         <Button
-                            variant={offer ? 'outlined' : 'contained'}
-                            color={offer ? 'inherit' : 'primary'}
+                            variant="contained"
                             size="large"
                             startIcon={<PlayArrowIcon />}
                             onClick={() => setTrailerOpen(true)}
                             disabled={!trailer}
+                            sx={hasPrimary ? secondaryCtaSx : primaryCtaSx}
                         >
-                            {trailer ? 'Trailer' : 'No trailer'}
+                            {trailer ? 'Watch Trailer' : 'No trailer'}
                         </Button>
                     )}
                     <FavoriteButton item={show} sx={roundButton} />
@@ -269,7 +390,13 @@ function TvDetails() {
 
             <Grid container spacing={4}>
                 <Grid item xs={12} md={9}>
-                    {show.seasons?.length > 0 && <SeasonEpisodes key={show.id} show={show} />}
+                    {show.seasons?.length > 0 && (
+                        <SeasonEpisodes
+                            key={show.id}
+                            show={show}
+                            onPlayEpisode={hasStreamProxy ? setActiveEpisode : undefined}
+                        />
+                    )}
                     {cast.length > 0 && (
                         <MovieRow title="Top cast">
                             {cast.slice(0, 20).map(person => (
@@ -309,6 +436,17 @@ function TvDetails() {
             </Grid>
 
             <TrailerDialog open={trailerOpen} video={trailer} onClose={() => setTrailerOpen(false)} />
+            <StreamPlayerDialog
+                open={Boolean(activeEpisode)}
+                onClose={() => setActiveEpisode(null)}
+                src={episodeStreamUrl}
+                title={show.title}
+                subtitle={episodeSubtitle}
+                onPrev={activeEpisode?.episodes ? () => stepEpisode(-1) : undefined}
+                onNext={activeEpisode?.episodes ? () => stepEpisode(1) : undefined}
+                hasPrev={activeIdx > 0}
+                hasNext={activeIdx >= 0 && activeIdx < (activeEpisode?.episodes?.length || 0) - 1}
+            />
         </>
     );
 }

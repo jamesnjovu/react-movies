@@ -23,7 +23,7 @@ export const FavoriteButton = observer(({ item, size = 'medium', sx }) => {
                 aria-pressed={active}
                 aria-label={active ? 'Remove from favorites' : 'Add to favorites'}
                 onClick={stop(() => store.toggleFavorite(item))}
-                sx={{ color: active ? 'secondary.main' : 'common.white', ...sx }}
+                sx={{ color: active ? 'primary.main' : 'common.white', ...sx }}
             >
                 {active ? <FavoriteIcon fontSize="inherit" /> : <FavoriteBorderIcon fontSize="inherit" />}
             </IconButton>
@@ -41,7 +41,7 @@ export const WatchlistButton = observer(({ item, size = 'medium', sx }) => {
                 aria-pressed={active}
                 aria-label={active ? 'Remove from watchlist' : 'Add to watchlist'}
                 onClick={stop(() => store.toggleWatchlist(item))}
-                sx={{ color: active ? 'primary.main' : 'common.white', ...sx }}
+                sx={{ color: active ? 'secondary.main' : 'common.white', ...sx }}
             >
                 {active ? <BookmarkAddedIcon fontSize="inherit" /> : <BookmarkAddIcon fontSize="inherit" />}
             </IconButton>

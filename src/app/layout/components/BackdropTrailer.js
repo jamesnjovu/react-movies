@@ -17,7 +17,13 @@ const HANDSHAKE_INTERVAL_MS = 250;
 const HANDSHAKE_ATTEMPTS = 20;
 
 // Matches the round icon buttons in the movie hero.
-const controlSx = { border: '1px solid rgba(255,255,255,.25)', bgcolor: 'rgba(0,0,0,.3)' };
+const controlSx = {
+    border: '1px solid rgba(255,255,255,.22)',
+    bgcolor: 'rgba(6,7,10,.55)',
+    backdropFilter: 'blur(12px)',
+    color: '#fff',
+    '&:hover': { bgcolor: 'rgba(6,7,10,.82)' },
+};
 
 const embedUrl = (key) => {
     const params = new URLSearchParams({
@@ -49,6 +55,7 @@ function TrailerPreview({ videoKey, title, paused }) {
     const iframeRef = useRef(null);
     const [size, setSize] = useState(null);
     const [loaded, setLoaded] = useState(false);
+    const [playingConfirmed, setPlayingConfirmed] = useState(false);
     const [visible, setVisible] = useState(false);
     const [muted, setMuted] = useState(true);
     const [userPaused, setUserPaused] = useState(false);
@@ -86,12 +93,12 @@ function TrailerPreview({ videoKey, title, paused }) {
         return () => observer.disconnect();
     }, []);
 
-    // Fade in a little after the player has loaded.
+    // Fade in a little after YouTube confirms playback has actually started.
     useEffect(() => {
-        if (!loaded) return undefined;
+        if (!playingConfirmed) return undefined;
         const t = setTimeout(() => setVisible(true), REVEAL_DELAY_MS);
         return () => clearTimeout(t);
-    }, [loaded]);
+    }, [playingConfirmed]);
 
     // Opening the full trailer mutes the preview.
     useEffect(() => {
@@ -125,6 +132,12 @@ function TrailerPreview({ videoKey, title, paused }) {
                 return;
             }
             if (data?.event === 'onError') setFailed(true);
+            if (
+                (data?.event === 'onStateChange' && data?.info === 1)
+                || (data?.event === 'infoDelivery' && data?.info?.playerState === 1)
+            ) {
+                setPlayingConfirmed(true);
+            }
         };
         window.addEventListener('message', onMessage);
         post({ event: 'listening', id: videoKey, channel: 'widget' });
@@ -134,7 +147,7 @@ function TrailerPreview({ videoKey, title, paused }) {
         };
     }, [loaded, videoKey, post]);
 
-    const shown = visible && !failed;
+    const shown = playingConfirmed && visible && !failed;
     const playing = inView && !paused && !userPaused;
 
     // Commands are only sent once the preview is shown: by then the player is
@@ -159,7 +172,10 @@ function TrailerPreview({ videoKey, title, paused }) {
                 sx={{
                     position: 'absolute',
                     inset: 0,
+                    zIndex: 0,
                     overflow: 'hidden',
+                    contain: 'layout paint',
+                    clipPath: 'inset(0)',
                     pointerEvents: 'none',
                     opacity: shown ? 1 : 0,
                     transition: 'opacity 1s ease',
@@ -192,7 +208,7 @@ function TrailerPreview({ videoKey, title, paused }) {
                 <Stack
                     direction="row"
                     spacing={1}
-                    sx={{ position: 'absolute', right: 48, bottom: 16, zIndex: 2 }}
+                    sx={{ position: 'absolute', right: 48, bottom: 20, zIndex: 3 }}
                 >
                     <Tooltip title={muteLabel}>
                         <IconButton aria-label={muteLabel} onClick={() => setMuted(m => !m)} sx={controlSx}>

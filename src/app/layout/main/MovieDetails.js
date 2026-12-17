@@ -3,20 +3,21 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PlayCircleIcon from "@mui/icons-material/PlayCircleFilled";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ShareIcon from "@mui/icons-material/IosShare";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
-import agents from "../../api/movie_agent";
+import agents, { streamMovieUrl } from "../../api/movie_agent";
 import { findFullMovie } from "../../api/archive";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useStore } from "../../store/store";
 import { languageName, longDate, money, pickTrailer, region, runtime, year } from "../../utils/format";
 import MovieRow from "../components/MovieRow";
-import RatingBadge from "../components/RatingBadge";
 import TrailerDialog from "../components/TrailerDialog";
 import FullMovieDialog from "../components/FullMovieDialog";
+import StreamPlayerDialog from "../components/StreamPlayerDialog";
 import {
-    bestOffer, CastCard, DetailHero, DetailsError, DetailsSkeleton, Fact, FactsCard, localProviders, Providers, roundButton, sharePage,
+    bestOffer, CastCard, DetailHero, DetailsError, DetailsSkeleton, Fact, FactsCard, localProviders, primaryCtaSx, Providers, roundButton, secondaryCtaSx, sharePage,
 } from "../components/DetailParts";
 import { FavoriteButton, WatchlistButton } from "../components/LibraryButtons";
 
@@ -32,6 +33,7 @@ function MovieDetails() {
     const { data: movie, loading, error, retry } = useAsync(() => agents.Movies.details(id), [id]);
     const [trailerOpen, setTrailerOpen] = useState(false);
     const [playerOpen, setPlayerOpen] = useState(false);
+    const [streamOpen, setStreamOpen] = useState(false);
     const [archiveId, setArchiveId] = useState(null);
     useDocumentTitle(movie ? `${movie.title} (${year(movie.release_date)})` : '');
 
@@ -66,7 +68,8 @@ function MovieDetails() {
 
     const trailer = pickTrailer(movie.videos?.results);
     const offer = bestOffer(localProviders(movie['watch/providers']));
-    const hasPrimary = Boolean(archiveId || offer);
+    const streamUrl = streamMovieUrl(movie.id);
+    const hasPrimary = Boolean(streamUrl || archiveId || offer);
     const rating = certification(movie);
     const recommendations = movie.recommendations?.results?.length
         ? movie.recommendations.results
@@ -74,34 +77,87 @@ function MovieDetails() {
 
     return (
         <>
-            <DetailHero item={movie} trailer={trailer} paused={trailerOpen || playerOpen} backTo="/movies">
+            <DetailHero item={movie} trailer={trailer} paused={trailerOpen || playerOpen || streamOpen} backTo="/movies">
                 <Typography variant="h3" component="h1">
                     {movie.title}{' '}
                     {movie.release_date && (
                         <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>({year(movie.release_date)})</Box>
                     )}
                 </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.5, color: 'text.secondary' }}>
-                    {rating && <Chip label={rating} size="small" variant="outlined" />}
-                    {movie.release_date && <Typography variant="body2">{longDate(movie.release_date)}</Typography>}
-                    {movie.runtime > 0 && <Typography variant="body2">• {runtime(movie.runtime)}</Typography>}
+                <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.75, color: 'text.secondary' }}>
+                    {movie.vote_average > 0 && (
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 0.4,
+                                px: 1.1,
+                                py: 0.3,
+                                borderRadius: 1.5,
+                                bgcolor: 'rgba(245, 197, 24, 0.16)',
+                                border: '1px solid rgba(245, 197, 24, 0.38)',
+                                color: 'secondary.main',
+                                fontWeight: 700,
+                                fontSize: '0.85rem',
+                            }}
+                        >
+                            <StarRoundedIcon sx={{ fontSize: 16 }} />
+                            {movie.vote_average.toFixed(1)}
+                        </Box>
+                    )}
+                    {rating && (
+                        <Chip
+                            label={rating}
+                            size="small"
+                            variant="outlined"
+                            sx={{ height: 24, borderColor: 'rgba(255,255,255,0.28)', color: '#fff', fontWeight: 600 }}
+                        />
+                    )}
+                    {movie.release_date && <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>{longDate(movie.release_date)}</Typography>}
+                    {movie.runtime > 0 && <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>• {runtime(movie.runtime)}</Typography>}
                 </Stack>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
                     {movie.genres.map(g => (
-                        <Chip key={g.id} label={g.name} size="small" component={RouterLink} to={`/discover?genres=${g.id}`} clickable />
+                        <Chip
+                            key={g.id}
+                            label={g.name}
+                            size="small"
+                            component={RouterLink}
+                            to={`/discover?genres=${g.id}`}
+                            clickable
+                            sx={{
+                                bgcolor: 'rgba(255,255,255,0.08)',
+                                border: '1px solid rgba(255,255,255,0.14)',
+                                color: 'rgba(255,255,255,0.9)',
+                                '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' },
+                            }}
+                        />
                     ))}
                 </Stack>
 
                 <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 3 }}>
-                    <RatingBadge vote={movie.vote_average} size={60} />
-                    <Box sx={{ mr: 1 }}>
-                        <Typography variant="subtitle2" sx={{ lineHeight: 1.2 }}>User<br />score</Typography>
-                    </Box>
+                    {streamUrl && (
+                        <Button
+                            variant="contained"
+                            size="large"
+                            startIcon={<PlayArrowIcon sx={{ fontSize: '1.45rem !important' }} />}
+                            onClick={() => setStreamOpen(true)}
+                            sx={primaryCtaSx}
+                        >
+                            Watch Now
+                        </Button>
+                    )}
                     {archiveId ? (
-                        <Button variant="contained" size="large" startIcon={<PlayCircleIcon />} onClick={() => setPlayerOpen(true)}>
+                        <Button
+                            variant="contained"
+                            size="large"
+                            startIcon={<PlayCircleIcon />}
+                            onClick={() => setPlayerOpen(true)}
+                            sx={streamUrl ? secondaryCtaSx : primaryCtaSx}
+                        >
                             Watch full movie · Free
                         </Button>
-                    ) : offer && (
+                    ) : offer && !streamUrl && (
                         <Button
                             variant="contained"
                             size="large"
@@ -109,20 +165,21 @@ function MovieDetails() {
                             target="_blank"
                             rel="noopener noreferrer"
                             endIcon={<OpenInNewIcon />}
+                            sx={primaryCtaSx}
                         >
                             {offer.label}
                         </Button>
                     )}
                     {(trailer || !hasPrimary) && (
                         <Button
-                            variant={hasPrimary ? 'outlined' : 'contained'}
-                            color={hasPrimary ? 'inherit' : 'primary'}
+                            variant="contained"
                             size="large"
                             startIcon={<PlayArrowIcon />}
                             onClick={() => setTrailerOpen(true)}
                             disabled={!trailer}
+                            sx={hasPrimary ? secondaryCtaSx : primaryCtaSx}
                         >
-                            {trailer ? 'Trailer' : 'No trailer'}
+                            {trailer ? 'Watch Trailer' : 'No trailer'}
                         </Button>
                     )}
                     <FavoriteButton item={movie} sx={roundButton} />
@@ -184,6 +241,12 @@ function MovieDetails() {
 
             <TrailerDialog open={trailerOpen} video={trailer} onClose={() => setTrailerOpen(false)} />
             <FullMovieDialog archiveId={archiveId} title={movie.title} open={playerOpen} onClose={() => setPlayerOpen(false)} />
+            <StreamPlayerDialog
+                open={streamOpen}
+                onClose={() => setStreamOpen(false)}
+                src={streamUrl}
+                title={movie.title}
+            />
         </>
     );
 }

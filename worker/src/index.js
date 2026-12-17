@@ -14,10 +14,14 @@
  * Secrets / vars (see wrangler.toml and the README):
  *  - TMDB_API_KEY      v3 API key            (wrangler secret put TMDB_API_KEY)
  *    or TMDB_READ_TOKEN v4 read access token (wrangler secret put TMDB_READ_TOKEN)
+ *  - STREAM_API_URL    base URL for player   (wrangler secret put STREAM_API_URL)
  *  - ALLOWED_ORIGINS   comma separated list, e.g. "https://jamesnjovu.github.io,http://localhost:3000"
  */
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
+
+const STREAM_MOVIE_RE = /^\/stream\/movie\/(\d+)$/;
+const STREAM_EPISODE_RE = /^\/stream\/movie\/(\d+)\/(\d+)\/(\d+)$/;
 
 const ALLOWED_PATHS = [
     /^\/trending\/(movie|tv|all|person)\/(day|week)$/,
@@ -77,6 +81,27 @@ export default {
 
         const url = new URL(request.url);
         const path = url.pathname.replace(/\/+$/, '').replace(/^\/3(?=\/)/, '');
+
+        const movieMatch = path.match(STREAM_MOVIE_RE);
+        const episodeMatch = path.match(STREAM_EPISODE_RE);
+        if (movieMatch || episodeMatch) {
+            const streamBase = (env.STREAM_API_URL || '').trim().replace(/\/+$/, '');
+            if (!streamBase) {
+                return json(500, { status_message: 'Proxy is missing STREAM_API_URL' }, cors);
+            }
+            const target = movieMatch
+                ? `${streamBase}/movie/${movieMatch[1]}`
+                : `${streamBase}/tv/${episodeMatch[1]}/${episodeMatch[2]}/${episodeMatch[3]}`;
+            return new Response(null, {
+                status: 302,
+                headers: {
+                    Location: target,
+                    'Cache-Control': 'no-store',
+                    ...cors,
+                },
+            });
+        }
+
         if (!ALLOWED_PATHS.some(re => re.test(path))) {
             return json(404, { status_message: 'Not found' }, cors);
         }

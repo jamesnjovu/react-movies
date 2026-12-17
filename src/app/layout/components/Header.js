@@ -2,7 +2,6 @@ import {
     AppBar, Badge, Box, Button, Container, Divider, Drawer, IconButton, InputBase, List, ListItemButton,
     ListItemIcon, ListItemText, Menu, MenuItem, Toolbar, Tooltip, Typography, useScrollTrigger,
 } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
@@ -78,25 +77,39 @@ function SearchBox({ autoFocus, onDone }) {
                 display: 'flex',
                 alignItems: 'center',
                 borderRadius: 999,
-                bgcolor: (t) => alpha(t.palette.common.white, 0.08),
-                border: '1px solid rgba(255,255,255,.08)',
-                px: 1.5,
+                bgcolor: 'rgba(12, 14, 22, 0.72)',
+                backdropFilter: 'blur(14px)',
+                border: '1px solid rgba(255,255,255,.16)',
+                px: 1.75,
                 width: '100%',
-                transition: 'background-color .2s, border-color .2s',
+                boxShadow: '0 4px 16px rgba(0,0,0,.25)',
+                transition: 'background-color .2s, border-color .2s, box-shadow .2s',
+                '&:hover': {
+                    bgcolor: 'rgba(18, 21, 32, 0.85)',
+                    borderColor: 'rgba(255,255,255,.28)',
+                },
                 '&:focus-within': {
-                    bgcolor: (t) => alpha(t.palette.common.white, 0.12),
-                    borderColor: 'primary.main',
+                    bgcolor: 'rgba(18, 21, 32, 0.94)',
+                    borderColor: 'rgba(255,255,255,.55)',
+                    boxShadow: '0 0 0 3px rgba(229, 9, 20, 0.22)',
                 },
             }}
         >
-            <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
+            <SearchIcon sx={{ color: 'rgba(255,255,255,.72)', mr: 1, fontSize: 20 }} />
             <InputBase
                 autoFocus={autoFocus}
-                placeholder="Search movies and TV…"
+                placeholder="Search movies, series, anime…"
                 value={value}
                 onChange={handleChange}
                 inputProps={{ 'aria-label': 'Search movies and TV' }}
-                sx={{ flexGrow: 1, minWidth: 0, py: 0.75 }}
+                sx={{
+                    flexGrow: 1,
+                    minWidth: 0,
+                    py: 0.65,
+                    fontSize: '0.9rem',
+                    color: '#fff',
+                    '& input::placeholder': { color: 'rgba(255,255,255,.65)', opacity: 1 },
+                }}
             />
             {value && (
                 <IconButton size="small" aria-label="Clear search" onClick={() => setValue('')}>
@@ -112,10 +125,30 @@ function Logo() {
         <Box
             component={RouterLink}
             to="/"
-            sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, color: 'inherit', textDecoration: 'none', mr: { xs: 0, md: 2, lg: 3 } }}
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.1,
+                flexShrink: 0,
+                color: 'inherit',
+                textDecoration: 'none',
+                mr: { xs: 0, md: 2.5, lg: 3.5 },
+            }}
         >
-            <MovieFilterIcon color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-.02em' }}>
+            <Box
+                sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 2,
+                    display: 'grid',
+                    placeItems: 'center',
+                    background: 'linear-gradient(135deg, #ff2e4c 0%, #e50914 60%, #b20710 100%)',
+                    boxShadow: '0 4px 14px rgba(229, 9, 20, 0.45)',
+                }}
+            >
+                <MovieFilterIcon sx={{ fontSize: 19, color: '#fff' }} />
+            </Box>
+            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-.03em', fontSize: '1.2rem' }}>
                 Cine<Box component="span" sx={{ color: 'primary.main' }}>Scope</Box>
             </Typography>
         </Box>
@@ -209,12 +242,14 @@ function Header() {
             position="fixed"
             elevation={0}
             sx={{
-                bgcolor: transparent ? 'transparent' : 'rgba(11,13,18,.85)',
-                backgroundImage: transparent ? 'linear-gradient(180deg, rgba(0,0,0,.7), transparent)' : 'none',
-                backdropFilter: transparent ? 'none' : 'saturate(180%) blur(16px)',
+                bgcolor: transparent ? 'transparent' : 'rgba(6,7,10,.88)',
+                backgroundImage: transparent
+                    ? 'linear-gradient(180deg, rgba(6,7,10,.92) 0%, rgba(6,7,10,.52) 60%, transparent 100%)'
+                    : 'none',
+                backdropFilter: transparent ? 'none' : 'saturate(180%) blur(20px)',
                 borderBottom: '1px solid',
-                borderColor: transparent ? 'transparent' : 'divider',
-                transition: 'background-color .3s, border-color .3s',
+                borderColor: transparent ? 'transparent' : 'rgba(255,255,255,.07)',
+                transition: 'background-color .3s ease, border-color .3s ease',
             }}
         >
             <Container maxWidth="xl">
@@ -247,11 +282,34 @@ function Header() {
                                         end={item.end}
                                         color="inherit"
                                         sx={{
+                                            position: 'relative',
                                             minWidth: 0,
-                                            px: { md: 1.25, lg: 2 },
+                                            px: { md: 1.25, lg: 1.75 },
+                                            py: 1,
                                             whiteSpace: 'nowrap',
-                                            color: 'text.secondary',
-                                            '&.active': { color: 'text.primary', bgcolor: 'rgba(255,255,255,.08)' },
+                                            fontSize: '0.92rem',
+                                            fontWeight: 500,
+                                            color: 'rgba(255,255,255,.72)',
+                                            '&:hover': {
+                                                color: '#ffffff',
+                                                bgcolor: 'rgba(255,255,255,.06)',
+                                            },
+                                            '&.active': {
+                                                color: '#ffffff',
+                                                fontWeight: 700,
+                                                bgcolor: 'transparent',
+                                                '&::after': {
+                                                    content: '""',
+                                                    position: 'absolute',
+                                                    left: 14,
+                                                    right: 14,
+                                                    bottom: 4,
+                                                    height: 2.5,
+                                                    borderRadius: 2,
+                                                    bgcolor: 'primary.main',
+                                                    boxShadow: '0 0 10px rgba(229, 9, 20, 0.8)',
+                                                },
+                                            },
                                         }}
                                     >
                                         {item.badge ? (
@@ -288,7 +346,7 @@ function Header() {
                             component={NavLink}
                             to={item.to}
                             end={item.end}
-                            sx={{ '&.active': { bgcolor: 'rgba(245,197,24,.12)', color: 'primary.main' } }}
+                            sx={{ '&.active': { bgcolor: 'rgba(229,9,20,.14)', color: 'primary.light' } }}
                         >
                             <ListItemIcon sx={{ color: 'inherit' }}>
                                 <Badge badgeContent={item.badge ? libraryCount : 0} color="primary">

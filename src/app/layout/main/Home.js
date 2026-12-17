@@ -20,25 +20,26 @@ function Home() {
     return (
         <>
             <HeroBanner items={trending.data?.results} loading={trending.loading} />
-            <Box sx={{ position: 'relative', mt: { xs: -2, md: -4 } }}>
+            <Box sx={{ position: 'relative', mt: { xs: -2, md: -3 }, zIndex: 2 }}>
                 <GenreChips />
                 {store.recent.length > 0 && (
                     <MovieRow
-                        title="Continue exploring"
+                        title="Continue Exploring"
                         items={store.recent}
+                        variant="backdrop"
                         action={<Button size="small" color="inherit" onClick={() => store.clearList('recent')}>Clear</Button>}
                     />
                 )}
-                <CategoryRow section="movies" category="trending" />
+                <CategoryRow section="movies" category="trending" variant="backdrop" />
+                <CategoryRow section="movies" category="top_rated" variant="ranked" titleOverride="Top 10 Movies of All Time" />
                 <CategoryRow section="series" category="trending" />
                 <CategoryRow section="anime" category="series" />
                 {store.watchlist.length > 0 && (
-                    <MovieRow title="Your Watchlist" items={store.watchlist} seeAllTo="/library?tab=watchlist" />
+                    <MovieRow title="My Watchlist" items={store.watchlist} seeAllTo="/library?tab=watchlist" />
                 )}
-                <FreeToStreamRow />
+                <FreeToStreamRow variant="backdrop" />
                 <CategoryRow section="movies" category="popular" />
                 <CategoryRow section="movies" category="now_playing" />
-                <CategoryRow section="movies" category="top_rated" />
                 <CategoryRow section="movies" category="upcoming" />
                 <FreeClassicsRow />
             </Box>

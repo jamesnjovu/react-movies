@@ -11,6 +11,17 @@ const PROXY_URL = (process.env.REACT_APP_TMDB_PROXY_URL || '').replace(/\/+$/, '
 const API_KEY = process.env.REACT_APP_API_KEY;
 
 export const isConfigured = Boolean(PROXY_URL || API_KEY);
+export const hasStreamProxy = Boolean(PROXY_URL);
+
+export const streamMovieUrl = (id) => (
+    PROXY_URL && id ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}` : null
+);
+
+export const streamEpisodeUrl = (id, season, episode) => (
+    PROXY_URL && id != null && season != null && episode != null
+        ? `${PROXY_URL}/stream/movie/${encodeURIComponent(id)}/${encodeURIComponent(season)}/${encodeURIComponent(episode)}`
+        : null
+);
 
 const request = axios.create({
     baseURL: PROXY_URL || 'https://api.themoviedb.org/3',
