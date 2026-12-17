@@ -1,5 +1,6 @@
 import { Box, Button, CircularProgress } from "@mui/material";
 import { useEffect, useRef } from "react";
+import { mediaKey } from "../../utils/media";
 import MovieCard, { MovieCardSkeleton } from "./MovieCard";
 
 const gridSx = {
@@ -13,7 +14,7 @@ const gridSx = {
     gap: { xs: 2, md: 3 },
 };
 
-// Responsive grid of movie cards with optional infinite scrolling.
+// Responsive grid of movie and show cards with optional infinite scrolling.
 export default function MovieGrid({ items, loading, hasMore, onLoadMore }) {
     const sentinel = useRef(null);
 
@@ -35,7 +36,7 @@ export default function MovieGrid({ items, loading, hasMore, onLoadMore }) {
             <Box sx={gridSx}>
                 {initialLoading
                     ? Array.from({ length: 12 }, (_, i) => <MovieCardSkeleton key={i} />)
-                    : items.map(movie => <MovieCard key={movie.id} movie={movie} />)}
+                    : items.map(movie => <MovieCard key={mediaKey(movie)} movie={movie} />)}
             </Box>
             {onLoadMore && (
                 <Box ref={sentinel} sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>

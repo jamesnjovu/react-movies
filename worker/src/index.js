@@ -20,15 +20,19 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 
 const ALLOWED_PATHS = [
-    /^\/trending\/(movie|all|person)\/(day|week)$/,
+    /^\/trending\/(movie|tv|all|person)\/(day|week)$/,
     /^\/movie\/(popular|now_playing|top_rated|upcoming)$/,
     /^\/movie\/\d+$/,
     /^\/movie\/\d+\/(videos|credits|recommendations|similar|images|release_dates|watch\/providers|reviews)$/,
+    /^\/tv\/(popular|airing_today|on_the_air|top_rated)$/,
+    /^\/tv\/\d+$/,
+    /^\/tv\/\d+\/(videos|credits|aggregate_credits|recommendations|similar|images|content_ratings|watch\/providers|reviews)$/,
+    /^\/tv\/\d+\/season\/\d+$/,
     /^\/person\/\d+$/,
-    /^\/person\/\d+\/(movie_credits|images)$/,
-    /^\/discover\/movie$/,
-    /^\/search\/(movie|person|multi)$/,
-    /^\/genre\/movie\/list$/,
+    /^\/person\/\d+\/(movie_credits|tv_credits|combined_credits|images)$/,
+    /^\/discover\/(movie|tv)$/,
+    /^\/search\/(movie|tv|person|multi)$/,
+    /^\/genre\/(movie|tv)\/list$/,
     /^\/configuration$/,
 ];
 

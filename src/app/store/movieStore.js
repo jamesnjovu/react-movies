@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { mediaType, sameItem } from "../utils/media";
 
 const KEYS = {
     favorites: 'cinescope:favorites',
@@ -8,14 +9,16 @@ const KEYS = {
 const LEGACY_LIKED_KEY = 'bptn-Liked1-movie';
 const MAX_RECENT = 20;
 
-// Only keep what the cards need, so localStorage stays small.
-const slim = (movie) => ({
-    id: movie.id,
-    title: movie.title,
-    poster_path: movie.poster_path,
-    backdrop_path: movie.backdrop_path,
-    vote_average: movie.vote_average,
-    release_date: movie.release_date,
+// Only keep what the cards need, so localStorage stays small. Entries saved before TV
+// support have no media_type and are movies.
+const slim = (item) => ({
+    id: item.id,
+    media_type: mediaType(item),
+    title: item.title ?? item.name,
+    poster_path: item.poster_path,
+    backdrop_path: item.backdrop_path,
+    vote_average: item.vote_average,
+    release_date: item.release_date ?? item.first_air_date,
 });
 
 const read = (key) => {
@@ -52,8 +55,8 @@ export default class MovieStore {
     load = () => {
         // Liked movies from the previous version of the app become favorites.
         this.favorites = (read(KEYS.favorites) || read(LEGACY_LIKED_KEY) || []).map(slim);
-        this.watchlist = read(KEYS.watchlist) || [];
-        this.recent = read(KEYS.recent) || [];
+        this.watchlist = (read(KEYS.watchlist) || []).map(slim);
+        this.recent = (read(KEYS.recent) || []).map(slim);
     }
 
     notify = (message) => {
@@ -64,34 +67,38 @@ export default class MovieStore {
         this.toast = null;
     }
 
-    isFavorite = (id) => this.favorites.some(m => m.id === id);
+    // Movies and shows can share an id, so items are matched on media type + id.
+    isFavorite = (item) => this.favorites.some(m => sameItem(m, item));
 
-    isInWatchlist = (id) => this.watchlist.some(m => m.id === id);
+    isInWatchlist = (item) => this.watchlist.some(m => sameItem(m, item));
 
-    toggleFavorite = (movie) => {
-        if (this.isFavorite(movie.id)) {
-            this.favorites = this.favorites.filter(m => m.id !== movie.id);
-            this.notify(`Removed "${movie.title}" from favorites`);
+    toggleFavorite = (item) => {
+        const entry = slim(item);
+        if (this.isFavorite(entry)) {
+            this.favorites = this.favorites.filter(m => !sameItem(m, entry));
+            this.notify(`Removed "${entry.title}" from favorites`);
         } else {
-            this.favorites = [slim(movie), ...this.favorites];
-            this.notify(`Added "${movie.title}" to favorites`);
+            this.favorites = [entry, ...this.favorites];
+            this.notify(`Added "${entry.title}" to favorites`);
         }
         write(KEYS.favorites, this.favorites);
     }
 
-    toggleWatchlist = (movie) => {
-        if (this.isInWatchlist(movie.id)) {
-            this.watchlist = this.watchlist.filter(m => m.id !== movie.id);
-            this.notify(`Removed "${movie.title}" from your watchlist`);
+    toggleWatchlist = (item) => {
+        const entry = slim(item);
+        if (this.isInWatchlist(entry)) {
+            this.watchlist = this.watchlist.filter(m => !sameItem(m, entry));
+            this.notify(`Removed "${entry.title}" from your watchlist`);
         } else {
-            this.watchlist = [slim(movie), ...this.watchlist];
-            this.notify(`Added "${movie.title}" to your watchlist`);
+            this.watchlist = [entry, ...this.watchlist];
+            this.notify(`Added "${entry.title}" to your watchlist`);
         }
         write(KEYS.watchlist, this.watchlist);
     }
 
-    addRecent = (movie) => {
-        this.recent = [slim(movie), ...this.recent.filter(m => m.id !== movie.id)].slice(0, MAX_RECENT);
+    addRecent = (item) => {
+        const entry = slim(item);
+        this.recent = [entry, ...this.recent.filter(m => !sameItem(m, entry))].slice(0, MAX_RECENT);
         write(KEYS.recent, this.recent);
     }
 

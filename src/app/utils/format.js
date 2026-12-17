@@ -9,11 +9,17 @@ export const runtime = (minutes) => {
 
 export const money = (value) => (value
     ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
-    : '—');
+    : '-');
 
 export const longDate = (date) => (date
     ? new Date(date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-    : '—');
+    : '-');
+
+// YYYY-MM-DD in the viewer's local time zone (toISOString would use UTC).
+export const isoDate = (date = new Date()) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 export const ratingColor = (vote) => {
     if (vote >= 7) return '#21d07a';

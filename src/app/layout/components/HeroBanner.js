@@ -5,14 +5,16 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import agents, { imageUrl } from "../../api/movie_agent";
 import { pickTrailer, year } from "../../utils/format";
+import { mediaKey, mediaPath } from "../../utils/media";
 import RatingBadge from "./RatingBadge";
 import TrailerDialog from "./TrailerDialog";
 import { WatchlistButton } from "./LibraryButtons";
 
 const ROTATE_MS = 8000;
 
-export default function HeroBanner({ movies, loading }) {
-    const slides = (movies || []).filter(m => m.backdrop_path).slice(0, 6);
+// Rotating hero for a list of movies and/or shows.
+export default function HeroBanner({ items, loading, eyebrow = 'Trending now' }) {
+    const slides = (items || []).filter(m => m.backdrop_path).slice(0, 6);
     const [index, setIndex] = useState(0);
     const [paused, setPaused] = useState(false);
     const [trailer, setTrailer] = useState({ open: false, video: null });
@@ -32,7 +34,7 @@ export default function HeroBanner({ movies, loading }) {
     const playTrailer = async () => {
         setTrailer({ open: true, video: null });
         try {
-            const videos = await agents.Movies.videos(movie.id);
+            const videos = await agents.videos(movie);
             setTrailer({ open: true, video: pickTrailer(videos) });
         } catch (_e) {
             setTrailer({ open: true, video: null });
@@ -52,7 +54,7 @@ export default function HeroBanner({ movies, loading }) {
         >
             {slides.map((m, i) => (
                 <Box
-                    key={m.id}
+                    key={mediaKey(m)}
                     component="img"
                     src={imageUrl(m.backdrop_path, 'w1280')}
                     alt=""
@@ -85,7 +87,7 @@ export default function HeroBanner({ movies, loading }) {
                 }}
             >
                 <Typography variant="overline" color="primary" sx={{ fontWeight: 700, letterSpacing: 2 }}>
-                    Trending now
+                    {eyebrow}
                 </Typography>
                 <Typography variant="h2" component="h1" sx={{ textShadow: '0 2px 20px rgba(0,0,0,.6)' }}>
                     {movie.title}
@@ -115,17 +117,17 @@ export default function HeroBanner({ movies, loading }) {
                         size="large"
                         startIcon={<InfoIcon />}
                         component={RouterLink}
-                        to={`/movie/${movie.id}`}
+                        to={mediaPath(movie)}
                     >
                         More info
                     </Button>
-                    <WatchlistButton movie={movie} sx={{ border: '1px solid rgba(255,255,255,.3)' }} />
+                    <WatchlistButton item={movie} sx={{ border: '1px solid rgba(255,255,255,.3)' }} />
                 </Stack>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ position: 'absolute', bottom: { xs: 20, md: 48 }, left: { xs: 16, sm: 24, md: 56 } }}>
                 {slides.map((m, i) => (
                     <Box
-                        key={m.id}
+                        key={mediaKey(m)}
                         component="button"
                         aria-label={`Show ${m.title}`}
                         onClick={() => setIndex(i)}

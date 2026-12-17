@@ -13,17 +13,17 @@ const TABS = {
     favorites: {
         label: 'Favorites',
         icon: FavoriteBorderIcon,
-        empty: 'Tap the heart on any movie to keep it here.',
+        empty: 'Tap the heart on any movie or show to keep it here.',
     },
     watchlist: {
         label: 'Watchlist',
         icon: BookmarkAddIcon,
-        empty: 'Save movies you want to watch later with the bookmark button.',
+        empty: 'Save movies and shows you want to watch later with the bookmark button.',
     },
     recent: {
         label: 'Recently viewed',
         icon: HistoryIcon,
-        empty: 'Movies you open will show up here.',
+        empty: 'Movies and shows you open will show up here.',
     },
 };
 
@@ -76,7 +76,7 @@ function Library() {
                     icon={TABS[tab].icon}
                     title={`No ${TABS[tab].label.toLowerCase()} yet`}
                     message={TABS[tab].empty}
-                    action={<Button variant="contained" component={RouterLink} to="/discover">Discover movies</Button>}
+                    action={<Button variant="contained" component={RouterLink} to="/discover">Discover</Button>}
                 />
             ) : <MovieGrid items={items} />}
         </>
