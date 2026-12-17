@@ -8,7 +8,11 @@ const TAU = Math.PI * 2;
 const MAX_STEP = 0.05;
 
 const PETAL_COLORS = ['#f9c6d3', '#f4a7bb', '#fde2e8', '#f7b6c8'];
+// A thin darker outline, so a pale petal still shows on a light poster.
+const PETAL_EDGE = 'rgba(168, 64, 98, 0.5)';
 const LEAF_COLORS = ['#d9622b', '#b5452a', '#e8a33d', '#8a5a2b', '#c4492f'];
+// The part of a rim sprite's radius taken by the dot it outlines.
+const RIM_INNER = 0.5;
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -45,6 +49,32 @@ const makeGlow = (rgb, size = 64) => {
     return sprite;
 };
 
+// A soft dark ring, stamped just behind a pale dot so the dot still shows on a pale poster.
+// It is clear in the middle, so a see-through dot is only shaded at its edge, not greyed all over.
+const makeRim = (alpha, size = 32) => {
+    const sprite = document.createElement('canvas');
+    sprite.width = size;
+    sprite.height = size;
+    const ctx = sprite.getContext('2d');
+    if (!ctx) return sprite;
+    const r = size / 2;
+    const gradient = ctx.createRadialGradient(r, r, 0, r, r, r);
+    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    gradient.addColorStop(RIM_INNER * 0.8, 'rgba(0, 0, 0, 0)');
+    gradient.addColorStop(RIM_INNER, `rgba(0, 0, 0, ${alpha})`);
+    gradient.addColorStop((RIM_INNER + 1) / 2, `rgba(0, 0, 0, ${alpha * 0.35})`);
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, size, size);
+    return sprite;
+};
+
+// Stamps a rim sprite around a dot of radius `r` at (x, y).
+const drawRim = (ctx, rim, x, y, r) => {
+    const d = (2 * r) / RIM_INNER;
+    ctx.drawImage(rim, x - d / 2, y - d / 2, d, d);
+};
+
 // A cherry blossom petal: a teardrop with a small notch at the wide end.
 const petalPath = (ctx, s) => {
     ctx.beginPath();
@@ -74,15 +104,15 @@ const EFFECTS = {
         min: 12,
         wind: 10,
         fill: '#fff',
-        setup: () => ({ glow: makeGlow('255, 255, 255') }),
+        setup: () => ({ glow: makeGlow('255, 255, 255'), rim: makeRim(0.35) }),
         create: (width, height) => {
             const blurred = Math.random() < 0.06;
             const depth = Math.random();
             return {
                 x: rand(0, width),
                 y: rand(0, height),
-                r: blurred ? rand(4, 6.5) : 1 + depth * 2.5,
-                alpha: blurred ? rand(0.15, 0.3) : 0.35 + depth * 0.55,
+                r: blurred ? rand(4, 6.5) : 1.5 + depth * 3,
+                alpha: blurred ? rand(0.15, 0.3) : 0.55 + depth * 0.45,
                 speed: blurred ? rand(55, 75) : 18 + depth * 40,
                 sway: rand(6, 20),
                 swayRate: rand(0.4, 1.1),
@@ -106,6 +136,7 @@ const EFFECTS = {
                 ctx.drawImage(assets.glow, p.x - d / 2, p.y - d / 2, d, d);
                 return;
             }
+            drawRim(ctx, assets.rim, p.x, p.y, p.r);
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r, 0, TAU);
             ctx.fill();
@@ -119,7 +150,7 @@ const EFFECTS = {
         create: (width, height) => ({
             x: rand(-0.2 * width, width),
             y: rand(0, height),
-            size: rand(4.5, 8),
+            size: rand(6, 10),
             vx: rand(14, 32),
             vy: rand(22, 42),
             angle: rand(0, TAU),
@@ -130,7 +161,7 @@ const EFFECTS = {
             swayRate: rand(0.6, 1.3),
             phase: rand(0, TAU),
             color: pick(PETAL_COLORS),
-            alpha: rand(0.55, 0.85),
+            alpha: rand(0.75, 0.95),
         }),
         update: (p, dt, time, width, height, wind) => {
             p.x += (p.vx + wind + Math.sin(time * p.swayRate + p.phase) * p.sway) * dt;
@@ -153,16 +184,22 @@ const EFFECTS = {
             ctx.fillStyle = p.color;
             petalPath(ctx, p.size);
             ctx.fill();
+            ctx.strokeStyle = PETAL_EDGE;
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
             ctx.restore();
         },
     },
     summer: {
-        density: 25000,
-        max: 30,
-        min: 6,
+        density: 15000,
+        max: 45,
+        min: 8,
         wind: 0,
         fill: '#fff4c2',
-        setup: () => ({ glows: [makeGlow('255, 214, 102'), makeGlow('255, 176, 59')] }),
+        setup: () => ({
+            glows: [makeGlow('255, 214, 102'), makeGlow('255, 176, 59')],
+            rim: makeRim(0.3),
+        }),
         create: (width, height) => ({
             x: rand(0, width),
             y: rand(0, height),
@@ -170,7 +207,8 @@ const EFFECTS = {
             speed: rand(8, 20),
             turnRate: rand(0.3, 0.8),
             turnPhase: rand(0, TAU),
-            size: rand(1.2, 2.2),
+            // Radius of the bright core in px; the glow around it is ten times as wide.
+            size: rand(2, 3.5),
             pulseRate: rand(0.8, 1.8),
             phase: rand(0, TAU),
             glow: Math.floor(Math.random() * 2),
@@ -187,12 +225,14 @@ const EFFECTS = {
         },
         draw: (ctx, p, time, assets) => {
             const glow = ((Math.sin(time * p.pulseRate + p.phase) + 1) / 2) ** 2;
-            const d = p.size * 14;
-            ctx.globalAlpha = 0.1 + glow * 0.6;
+            const d = p.size * 10;
+            ctx.globalAlpha = 0.25 + glow * 0.5;
             ctx.drawImage(assets.glows[p.glow], p.x - d / 2, p.y - d / 2, d, d);
-            ctx.globalAlpha = 0.25 + glow * 0.7;
+            // Never fully dark, so a firefly stays visible between pulses.
+            ctx.globalAlpha = 0.5 + glow * 0.5;
+            drawRim(ctx, assets.rim, p.x, p.y, p.size);
             ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size * 0.7, 0, TAU);
+            ctx.arc(p.x, p.y, p.size, 0, TAU);
             ctx.fill();
         },
     },
@@ -214,7 +254,7 @@ const EFFECTS = {
             flip: rand(0, TAU),
             flipRate: rand(0.8, 2),
             color: pick(LEAF_COLORS),
-            alpha: rand(0.6, 0.85),
+            alpha: rand(0.8, 0.95),
         }),
         update: (p, dt, time, width, height, wind) => {
             const swing = time * p.swayRate + p.phase;
@@ -349,8 +389,9 @@ function SeasonCanvas({ season }) {
                 height: '100%',
                 display: 'block',
                 pointerEvents: 'none',
-                // Over the page, under the app bar and every MUI overlay (drawer, menus, dialogs, toasts).
-                zIndex: (t) => t.zIndex.appBar - 1,
+                // In the background: behind images, text and every overlay, so it only shows over
+                // the page background (the body's background is painted below negative z-indexes).
+                zIndex: -1,
                 opacity: visible ? 1 : 0,
                 transition: 'opacity 1s ease-in-out',
             }}
