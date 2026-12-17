@@ -1,6 +1,6 @@
 import {
     AppBar, Badge, Box, Button, Container, Divider, Drawer, IconButton, InputBase, List, ListItemButton,
-    ListItemIcon, ListItemText, Toolbar, Typography, useScrollTrigger,
+    ListItemIcon, ListItemText, Menu, MenuItem, Toolbar, Tooltip, Typography, useScrollTrigger,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -10,10 +10,15 @@ import HomeIcon from "@mui/icons-material/HomeOutlined";
 import ExploreIcon from "@mui/icons-material/ExploreOutlined";
 import LibraryIcon from "@mui/icons-material/VideoLibraryOutlined";
 import MovieFilterIcon from "@mui/icons-material/MovieFilter";
+import AutoModeIcon from "@mui/icons-material/AutoMode";
+import BlurOffIcon from "@mui/icons-material/BlurOff";
+import CheckIcon from "@mui/icons-material/Check";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useStore } from "../../store/store";
+import { useSeason, useStore } from "../../store/store";
+import { SEASONS, SEASON_META } from "../../utils/season";
+import { useReducedMotion } from "./SeasonalEffect";
 
 export const APP_NAME = 'CineScope';
 
@@ -100,7 +105,7 @@ function Logo() {
         <Box
             component={RouterLink}
             to="/"
-            sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'inherit', textDecoration: 'none', mr: 3 }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'inherit', textDecoration: 'none', mr: { xs: 0, md: 3 } }}
         >
             <MovieFilterIcon color="primary" />
             <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-.02em' }}>
@@ -109,6 +114,79 @@ function Logo() {
         </Box>
     );
 }
+
+const SeasonPicker = observer(function SeasonPicker() {
+    const season = useSeason();
+    const reducedMotion = useReducedMotion();
+    const [anchor, setAnchor] = useState(null);
+    const { seasonPreference, activeSeason, detectedSeason } = season;
+    const ActiveIcon = activeSeason ? SEASON_META[activeSeason].icon : BlurOffIcon;
+    const status = activeSeason
+        ? `${SEASON_META[activeSeason].label}${seasonPreference === 'auto' ? ' (auto)' : ''}`
+        : 'Off';
+    const label = `Seasonal effects: ${status}`;
+    const options = [
+        { value: 'auto', label: `Auto (${SEASON_META[detectedSeason].label})`, icon: AutoModeIcon },
+        ...SEASONS.map(value => ({ value, label: SEASON_META[value].label, icon: SEASON_META[value].icon })),
+        { value: 'off', label: 'Off', icon: BlurOffIcon, divider: true },
+    ];
+
+    const choose = (value) => {
+        season.setSeasonPreference(value);
+        setAnchor(null);
+    };
+
+    return (
+        <>
+            <Tooltip title={label}>
+                <IconButton
+                    aria-label={label}
+                    aria-haspopup="true"
+                    aria-controls={anchor ? 'season-menu' : undefined}
+                    aria-expanded={anchor ? 'true' : undefined}
+                    onClick={(e) => setAnchor(e.currentTarget)}
+                >
+                    <ActiveIcon />
+                </IconButton>
+            </Tooltip>
+            <Menu
+                id="season-menu"
+                anchorEl={anchor}
+                open={Boolean(anchor)}
+                onClose={() => setAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                MenuListProps={{ 'aria-label': 'Seasonal effects' }}
+            >
+                {options.flatMap(option => {
+                    const selected = option.value === seasonPreference;
+                    const item = (
+                        <MenuItem
+                            key={option.value}
+                            role="menuitemradio"
+                            aria-checked={selected}
+                            selected={selected}
+                            onClick={() => choose(option.value)}
+                        >
+                            <ListItemIcon><option.icon fontSize="small" /></ListItemIcon>
+                            <ListItemText>{option.label}</ListItemText>
+                            {selected && <CheckIcon fontSize="small" sx={{ ml: 2, color: 'primary.main' }} />}
+                        </MenuItem>
+                    );
+                    return option.divider ? [<Divider key={`${option.value}-divider`} />, item] : [item];
+                })}
+                {reducedMotion && [
+                    <Divider key="motion-divider" />,
+                    <MenuItem key="motion-note" disabled sx={{ maxWidth: 260, whiteSpace: 'normal', '&.Mui-disabled': { opacity: 1 } }}>
+                        <Typography variant="caption" color="text.secondary">
+                            Animations are paused because your device prefers reduced motion.
+                        </Typography>
+                    </MenuItem>,
+                ]}
+            </Menu>
+        </>
+    );
+});
 
 function Header() {
     const store = useStore();
@@ -173,6 +251,7 @@ function Header() {
                                 ))}
                             </Box>
                             <Box sx={{ flexGrow: 1, display: { md: 'none' } }} />
+                            <SeasonPicker />
                             <Box sx={{ display: { xs: 'none', md: 'block' }, width: 340 }}>
                                 <SearchBox />
                             </Box>

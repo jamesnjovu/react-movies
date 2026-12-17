@@ -16,6 +16,7 @@ A movie discovery app built with React, MUI and MobX on top of the [TMDB API](ht
   - A *Free to Stream* row and a "Where to watch" filter on Discover help find movies you can watch at no cost.
 - **People** – biography, age, place of birth and full filmography for cast and crew
 - **My Library** – favorites, watchlist and recently viewed movies, saved in your browser and synced across tabs. Liked movies from the old version move into favorites automatically.
+- **Seasonal effects** – snow in winter, blossom petals in spring, fireflies in summer and falling leaves in autumn. The season follows your hemisphere, guessed from your time zone, and a picker in the header lets you choose a season or turn the effect off. Your choice is saved in the browser, and the effect is skipped when your device prefers reduced motion.
 - Dark, responsive UI with skeleton loaders, error and empty states, toasts, a share button and keyboard-accessible controls
 - Hash-based routing (`/#/movie/123`), so deep links and page refreshes work on GitHub Pages
 

@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from './layout/components/Header';
 import Footer from './layout/components/Footer';
 import ScrollToTop from './layout/components/ScrollToTop';
+import SeasonalEffect from './layout/components/SeasonalEffect';
 import Toaster from './layout/components/Toaster';
 import Home from './layout/main/Home';
 
@@ -43,6 +44,7 @@ function App() {
       </Container>
       <Footer />
       <Toaster />
+      <SeasonalEffect />
     </Box>
   );
 }
