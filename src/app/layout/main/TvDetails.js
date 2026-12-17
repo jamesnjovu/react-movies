@@ -1,5 +1,5 @@
 import {
-    Alert, Box, Button, Chip, Divider, Grid, IconButton, Link, Skeleton, Stack, Tab, Tabs, Tooltip, Typography,
+    Alert, Box, Button, Chip, Divider, Grid, IconButton, Link, Pagination, Skeleton, Stack, Tab, Tabs, Tooltip, Typography,
 } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
@@ -8,7 +8,7 @@ import TvIcon from "@mui/icons-material/TvOutlined";
 import EventIcon from "@mui/icons-material/EventOutlined";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import agents, { hasStreamProxy, imageUrl, streamEpisodeUrl } from "../../api/movie_agent";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
@@ -33,6 +33,7 @@ const contentRating = (show) => {
 };
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const EPISODES_PER_PAGE = 12;
 
 function EpisodeSkeleton() {
     return (
@@ -144,20 +145,52 @@ function Episode({ episode, onPlay }) {
     );
 }
 
-// Season tabs with that season's episodes, fetched when the season is selected.
-function SeasonEpisodes({ show, initialSeason, onPlayEpisode }) {
+// Season tabs with that season's episodes, fetched when the season is selected and paginated
+// so seasons with hundreds of episodes (e.g. long-running anime) stay compact.
+function SeasonEpisodes({ show, initialSeason, lastWatchedEpisode, onPlayEpisode }) {
+    const sectionRef = useRef(null);
     const seasons = useMemo(() => orderSeasons(show.seasons), [show]);
     const [selected, setSelected] = useState(() => (
         seasons.some(s => s.season_number === initialSeason)
             ? initialSeason
             : (seasons[0]?.season_number ?? 1)
     ));
+    const [page, setPage] = useState(1);
     const { data, loading, error, retry } = useAsync(() => agents.Tv.season(show.id, selected), [show.id, selected]);
-    const episodes = data?.episodes || [];
+    const episodes = useMemo(() => data?.episodes || [], [data]);
+
+    // Jump to the page containing the last-watched episode in this season, otherwise page 1.
+    useEffect(() => {
+        if (lastWatchedEpisode && selected === initialSeason && episodes.length > EPISODES_PER_PAGE) {
+            const idx = episodes.findIndex(ep => ep.episode_number === lastWatchedEpisode);
+            if (idx >= 0) {
+                setPage(Math.floor(idx / EPISODES_PER_PAGE) + 1);
+                return;
+            }
+        }
+        setPage(1);
+    }, [selected, episodes, initialSeason, lastWatchedEpisode]);
+
+    const pageCount = Math.ceil(episodes.length / EPISODES_PER_PAGE);
+    const safePage = Math.min(page, Math.max(1, pageCount));
+    const startIdx = (safePage - 1) * EPISODES_PER_PAGE;
+    const visibleEpisodes = episodes.slice(startIdx, startIdx + EPISODES_PER_PAGE);
+
+    const handlePageChange = (_e, nextPage) => {
+        setPage(nextPage);
+        sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 
     return (
-        <Box component="section" sx={{ my: { xs: 3, md: 5 } }}>
-            <Typography variant="h5" component="h2" sx={{ mb: 1 }}>Seasons &amp; episodes</Typography>
+        <Box ref={sectionRef} component="section" sx={{ my: { xs: 3, md: 5 }, scrollMarginTop: 80 }}>
+            <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={2} sx={{ mb: 1 }}>
+                <Typography variant="h5" component="h2">Seasons &amp; episodes</Typography>
+                {pageCount > 1 && !loading && (
+                    <Typography variant="caption" color="text.secondary">
+                        Showing {startIdx + 1}–{Math.min(startIdx + EPISODES_PER_PAGE, episodes.length)} of {episodes.length} episodes
+                    </Typography>
+                )}
+            </Stack>
             <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
                 <Tabs
                     value={selected}
@@ -187,15 +220,30 @@ function SeasonEpisodes({ show, initialSeason, onPlayEpisode }) {
             ) : episodes.length === 0 ? (
                 <Typography color="text.secondary">No episodes have been announced for this season yet.</Typography>
             ) : (
-                <Stack spacing={1.5} component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-                    {episodes.map(episode => (
-                        <Episode
-                            key={episode.id}
-                            episode={episode}
-                            onPlay={onPlayEpisode ? () => onPlayEpisode({ season: selected, episode: episode.episode_number, name: episode.name, episodes }) : undefined}
-                        />
-                    ))}
-                </Stack>
+                <>
+                    <Stack spacing={1.5} component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                        {visibleEpisodes.map(episode => (
+                            <Episode
+                                key={episode.id}
+                                episode={episode}
+                                onPlay={onPlayEpisode ? () => onPlayEpisode({ season: selected, episode: episode.episode_number, name: episode.name, episodes }) : undefined}
+                            />
+                        ))}
+                    </Stack>
+                    {pageCount > 1 && (
+                        <Stack alignItems="center" sx={{ mt: 3 }}>
+                            <Pagination
+                                count={pageCount}
+                                page={safePage}
+                                onChange={handlePageChange}
+                                color="primary"
+                                shape="rounded"
+                                showFirstButton
+                                showLastButton
+                            />
+                        </Stack>
+                    )}
+                </>
             )}
         </Box>
     );
@@ -410,6 +458,7 @@ function TvDetails() {
                             key={show.id}
                             show={show}
                             initialSeason={resumeTarget.season}
+                            lastWatchedEpisode={lastWatched?.episode}
                             onPlayEpisode={hasStreamProxy ? openEpisode : undefined}
                         />
                     )}
