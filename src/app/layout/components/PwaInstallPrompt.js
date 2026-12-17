@@ -1,7 +1,6 @@
 import { Box, Button, Fade, IconButton, Stack, Typography } from "@mui/material";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import CloseIcon from "@mui/icons-material/Close";
-import IosShareIcon from "@mui/icons-material/IosShare";
 import { useEffect, useState } from "react";
 
 const DISMISS_KEY = 'cinescope:pwaPromptDismissed';
@@ -11,13 +10,6 @@ const isStandalone = () => Boolean(
     || window.navigator.standalone === true,
 );
 
-const isIosSafari = () => {
-    const ua = window.navigator.userAgent || '';
-    const ios = /iphone|ipad|ipod/i.test(ua);
-    const safari = /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
-    return ios && safari;
-};
-
 const wasDismissed = () => {
     try {
         return sessionStorage.getItem(DISMISS_KEY) === '1';
@@ -26,18 +18,15 @@ const wasDismissed = () => {
     }
 };
 
-// Bottom-left floating PWA install prompt shown only when CineScope isn't installed yet.
+// Bottom-left floating PWA install prompt. Only shown in browsers that support
+// the native `beforeinstallprompt` install flow and haven't installed the app yet.
 export default function PwaInstallPrompt() {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
-    const [iosMode, setIosMode] = useState(false);
-    const [iosTipOpen, setIosTipOpen] = useState(false);
     const [dismissed, setDismissed] = useState(() => wasDismissed());
     const [installed, setInstalled] = useState(() => isStandalone());
 
     useEffect(() => {
         if (installed) return undefined;
-
-        if (isIosSafari()) setIosMode(true);
 
         const onBeforeInstall = (e) => {
             e.preventDefault();
@@ -56,7 +45,7 @@ export default function PwaInstallPrompt() {
         };
     }, [installed]);
 
-    const visible = !installed && !dismissed && Boolean(deferredPrompt || iosMode);
+    const visible = !installed && !dismissed && Boolean(deferredPrompt);
 
     const handleDismiss = () => {
         setDismissed(true);
@@ -68,20 +57,15 @@ export default function PwaInstallPrompt() {
     };
 
     const handleInstall = async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            try {
-                const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') setInstalled(true);
-            } catch (_e) {
-                // Ignore prompt cancellation errors.
-            }
-            setDeferredPrompt(null);
-            return;
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        try {
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') setInstalled(true);
+        } catch (_e) {
+            // Ignore prompt cancellation errors.
         }
-        if (iosMode) {
-            setIosTipOpen(v => !v);
-        }
+        setDeferredPrompt(null);
     };
 
     if (!visible) return null;
@@ -148,25 +132,6 @@ export default function PwaInstallPrompt() {
                         <CloseIcon fontSize="small" />
                     </IconButton>
                 </Stack>
-
-                {iosMode && iosTipOpen && (
-                    <Stack
-                        direction="row"
-                        spacing={0.75}
-                        alignItems="center"
-                        sx={{
-                            mt: 1.25,
-                            pt: 1.25,
-                            borderTop: '1px solid rgba(255,255,255,0.08)',
-                            color: 'rgba(255,255,255,0.85)',
-                        }}
-                    >
-                        <IosShareIcon sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
-                        <Typography variant="caption">
-                            Tap <strong>Share</strong> in Safari, then choose <strong>Add to Home Screen</strong>.
-                        </Typography>
-                    </Stack>
-                )}
             </Box>
         </Fade>
     );

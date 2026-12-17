@@ -436,8 +436,30 @@ export default function StreamPlayerDialog({
                                 width: '100%',
                                 height: '100%',
                                 border: 0,
+                                pointerEvents: blockPopups ? 'none' : 'auto',
                             }}
                         />
+                        {/* Click shield: intercepts taps/clicks on iOS Safari & desktop so ad popups
+                            inside the iframe can never trigger, while still toggling play/pause. */}
+                        {blockPopups && (
+                            <Box
+                                role="button"
+                                tabIndex={-1}
+                                aria-label={playing ? 'Pause video' : 'Play video'}
+                                onClick={() => {
+                                    pokeControls();
+                                    togglePlay();
+                                }}
+                                onDoubleClick={toggleFullscreen}
+                                sx={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    zIndex: 2,
+                                    cursor: 'pointer',
+                                    WebkitTapHighlightColor: 'transparent',
+                                }}
+                            />
+                        )}
                     </>
                 ) : (
                     <Typography
