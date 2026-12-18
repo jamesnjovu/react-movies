@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.js": "/react-movies/static/js/main.3d6008d9.js",
-    "static/js/295.fc0aa800.chunk.js": "/react-movies/static/js/295.fc0aa800.chunk.js",
+    "main.js": "/react-movies/static/js/main.c72a8511.js",
+    "static/js/896.7c26180e.chunk.js": "/react-movies/static/js/896.7c26180e.chunk.js",
     "static/js/323.7e544362.chunk.js": "/react-movies/static/js/323.7e544362.chunk.js",
     "static/js/828.79d45886.chunk.js": "/react-movies/static/js/828.79d45886.chunk.js",
     "static/js/423.0ed7a25f.chunk.js": "/react-movies/static/js/423.0ed7a25f.chunk.js",
@@ -12,14 +12,14 @@
     "static/js/660.cd19dab9.chunk.js": "/react-movies/static/js/660.cd19dab9.chunk.js",
     "static/js/787.7ee55eb7.chunk.js": "/react-movies/static/js/787.7ee55eb7.chunk.js",
     "static/js/771.42029c71.chunk.js": "/react-movies/static/js/771.42029c71.chunk.js",
-    "static/js/896.af3d1ee3.chunk.js": "/react-movies/static/js/896.af3d1ee3.chunk.js",
+    "static/js/351.f9724ddb.chunk.js": "/react-movies/static/js/351.f9724ddb.chunk.js",
     "static/js/696.e6fb6364.chunk.js": "/react-movies/static/js/696.e6fb6364.chunk.js",
     "static/js/13.c8b28045.chunk.js": "/react-movies/static/js/13.c8b28045.chunk.js",
     "static/js/385.c8280b0d.chunk.js": "/react-movies/static/js/385.c8280b0d.chunk.js",
-    "static/js/643.a1de48ff.chunk.js": "/react-movies/static/js/643.a1de48ff.chunk.js",
+    "static/js/643.18def4d6.chunk.js": "/react-movies/static/js/643.18def4d6.chunk.js",
     "index.html": "/react-movies/index.html",
-    "main.3d6008d9.js.map": "/react-movies/static/js/main.3d6008d9.js.map",
-    "295.fc0aa800.chunk.js.map": "/react-movies/static/js/295.fc0aa800.chunk.js.map",
+    "main.c72a8511.js.map": "/react-movies/static/js/main.c72a8511.js.map",
+    "896.7c26180e.chunk.js.map": "/react-movies/static/js/896.7c26180e.chunk.js.map",
     "323.7e544362.chunk.js.map": "/react-movies/static/js/323.7e544362.chunk.js.map",
     "828.79d45886.chunk.js.map": "/react-movies/static/js/828.79d45886.chunk.js.map",
     "423.0ed7a25f.chunk.js.map": "/react-movies/static/js/423.0ed7a25f.chunk.js.map",
@@ -30,13 +30,13 @@
     "660.cd19dab9.chunk.js.map": "/react-movies/static/js/660.cd19dab9.chunk.js.map",
     "787.7ee55eb7.chunk.js.map": "/react-movies/static/js/787.7ee55eb7.chunk.js.map",
     "771.42029c71.chunk.js.map": "/react-movies/static/js/771.42029c71.chunk.js.map",
-    "896.af3d1ee3.chunk.js.map": "/react-movies/static/js/896.af3d1ee3.chunk.js.map",
+    "351.f9724ddb.chunk.js.map": "/react-movies/static/js/351.f9724ddb.chunk.js.map",
     "696.e6fb6364.chunk.js.map": "/react-movies/static/js/696.e6fb6364.chunk.js.map",
     "13.c8b28045.chunk.js.map": "/react-movies/static/js/13.c8b28045.chunk.js.map",
     "385.c8280b0d.chunk.js.map": "/react-movies/static/js/385.c8280b0d.chunk.js.map",
-    "643.a1de48ff.chunk.js.map": "/react-movies/static/js/643.a1de48ff.chunk.js.map"
+    "643.18def4d6.chunk.js.map": "/react-movies/static/js/643.18def4d6.chunk.js.map"
   },
   "entrypoints": [
-    "static/js/main.3d6008d9.js"
+    "static/js/main.c72a8511.js"
   ]
 }
