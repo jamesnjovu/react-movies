@@ -12,8 +12,6 @@ import VolumeOffRoundedIcon from "@mui/icons-material/VolumeOffRounded";
 import SpeedRoundedIcon from "@mui/icons-material/SpeedRounded";
 import DnsRoundedIcon from "@mui/icons-material/DnsRounded";
 import ClosedCaptionRoundedIcon from "@mui/icons-material/ClosedCaptionRounded";
-import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
-import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import FullscreenIcon from "@mui/icons-material/Fullscreen";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import SkipPreviousRoundedIcon from "@mui/icons-material/SkipPreviousRounded";
@@ -62,7 +60,6 @@ export default function StreamPlayerDialog({
     const [loading, setLoading] = useState(true);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [controlsVisible, setControlsVisible] = useState(true);
-    const [blockPopups, setBlockPopups] = useState(true);
 
     // Player state synced via postMessage getState + optimistic local updates
     const [playing, setPlaying] = useState(true);
@@ -408,7 +405,7 @@ export default function StreamPlayerDialog({
                             </Box>
                         )}
                         <Box
-                            key={`${src}:${blockPopups ? 'sb' : 'raw'}`}
+                            key={src}
                             component="iframe"
                             ref={iframeRef}
                             title={subtitle ? `${title} - ${subtitle}` : title}
@@ -416,7 +413,6 @@ export default function StreamPlayerDialog({
                             width="100%"
                             height="100%"
                             frameBorder="0"
-                            sandbox={blockPopups ? 'allow-scripts allow-same-origin allow-forms allow-presentation' : undefined}
                             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                             allowFullScreen
                             referrerPolicy="no-referrer"
@@ -436,30 +432,8 @@ export default function StreamPlayerDialog({
                                 width: '100%',
                                 height: '100%',
                                 border: 0,
-                                pointerEvents: blockPopups ? 'none' : 'auto',
                             }}
                         />
-                        {/* Click shield: intercepts taps/clicks on iOS Safari & desktop so ad popups
-                            inside the iframe can never trigger, while still toggling play/pause. */}
-                        {blockPopups && (
-                            <Box
-                                role="button"
-                                tabIndex={-1}
-                                aria-label={playing ? 'Pause video' : 'Play video'}
-                                onClick={() => {
-                                    pokeControls();
-                                    togglePlay();
-                                }}
-                                onDoubleClick={toggleFullscreen}
-                                sx={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    zIndex: 2,
-                                    cursor: 'pointer',
-                                    WebkitTapHighlightColor: 'transparent',
-                                }}
-                            />
-                        )}
                     </>
                 ) : (
                     <Typography
@@ -555,16 +529,6 @@ export default function StreamPlayerDialog({
                             <Tooltip title="Subtitles">
                                 <IconButton aria-label="Subtitles" onClick={(e) => setSubAnchor(e.currentTarget)} sx={iconBtnSx}>
                                     <ClosedCaptionRoundedIcon />
-                                </IconButton>
-                            </Tooltip>
-                            <Tooltip title={blockPopups ? 'Popup blocker: On (click to allow if a server fails to play)' : 'Popup blocker: Off'}>
-                                <IconButton
-                                    aria-label={blockPopups ? 'Popup blocker enabled' : 'Popup blocker disabled'}
-                                    aria-pressed={blockPopups}
-                                    onClick={() => setBlockPopups(b => !b)}
-                                    sx={{ ...iconBtnSx, color: blockPopups ? '#4ade80' : 'rgba(255,255,255,0.55)' }}
-                                >
-                                    {blockPopups ? <ShieldRoundedIcon /> : <ShieldOutlinedIcon />}
                                 </IconButton>
                             </Tooltip>
                             <Tooltip title={fullscreenLabel}>
@@ -672,16 +636,6 @@ export default function StreamPlayerDialog({
                         <Tooltip title="Subtitles">
                             <IconButton aria-label="Subtitles" onClick={(e) => setSubAnchor(e.currentTarget)} sx={iconBtnSx}>
                                 <ClosedCaptionRoundedIcon />
-                            </IconButton>
-                        </Tooltip>
-                        <Tooltip title={blockPopups ? 'Popup blocker: On (click to allow if a server fails to play)' : 'Popup blocker: Off'}>
-                            <IconButton
-                                aria-label={blockPopups ? 'Popup blocker enabled' : 'Popup blocker disabled'}
-                                aria-pressed={blockPopups}
-                                onClick={() => setBlockPopups(b => !b)}
-                                sx={{ ...iconBtnSx, color: blockPopups ? '#4ade80' : 'rgba(255,255,255,0.55)' }}
-                            >
-                                {blockPopups ? <ShieldRoundedIcon /> : <ShieldOutlinedIcon />}
                             </IconButton>
                         </Tooltip>
                         <Tooltip title={fullscreenLabel}>
